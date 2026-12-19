@@ -1,6 +1,10 @@
 ---
 import Container from '@labcat2020/rocketship/components/Container'
 import Typography from '@labcat2020/rocketship/components/Typography'
+import logoSource from '../assets/logo.svg?raw'
+
+// Inline so the wordmark's currentColor follows light and dark mode; sized up for the page heading.
+const logo = logoSource.replace(/width="[^"]+" height="32"/, 'width="414" height="64"')
 
 const usageCode = `---
 import '@labcat2020/rocketship/styles'
@@ -12,7 +16,7 @@ import Button from '@labcat2020/rocketship/components/Button'
 
 <Container size="content" padded>
   <Typography as="article">
-    <h1>Rocketship</h1>
+    <h1><Fragment set:html={logo} /></h1>
     <p>
       A CSS-first component library for Astro. For Svelte, use{' '}
       <code>@labcat2020/rocketship-svelte</code>.

@@ -16,9 +16,24 @@ const radii = [
 ]
 
 const widths = [
-  { name: '', title: 'Hairline', description: 'Cards, dividers, and quiet outlines', token: '--rs-border-width-sm' },
-  { name: '-md', title: 'Emphasis', description: 'Outlined buttons and active states', token: '--rs-border-width-md' },
-  { name: '-lg', title: 'Heavy', description: 'Callouts and strong emphasis', token: '--rs-border-width-lg' },
+  {
+    name: '',
+    title: 'Hairline',
+    description: 'Cards and dividers',
+    token: '--rs-border-width-sm',
+  },
+  {
+    name: '-md',
+    title: 'Emphasis',
+    description: 'Outlined buttons and active states',
+    token: '--rs-border-width-md',
+  },
+  {
+    name: '-lg',
+    title: 'Heavy',
+    description: 'Callouts and strong emphasis',
+    token: '--rs-border-width-lg',
+  },
 ]
 
 const overrideExample = `:root {
@@ -34,66 +49,70 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h1>Borders &amp; Radius</h1>
     <p>
-      Borders and corner rounding in Rocketship are token APIs on <code>:root</code>:
-      <code>--rs-border-*</code> for line weights and <code>--rs-radius-*</code> for corners.
-      Components never hard-code these values, so you reshape the whole library by overriding
-      the variables.
+      Border thickness comes from the <code>--rs-border-*</code> variables, and rounded corners come from{
+        ' '
+      }
+      <code>--rs-radius-*</code>. Corners come in two sizes, small and medium, plus a pill shape
+      with fully rounded ends. To make corners rounder everywhere, set a bigger value:
     </p>
-    <p>The radius scale has two steps plus a pill for fully-rounded controls.</p>
     <pre><code>{overrideExample}</code></pre>
-    <p>Components keep using the same variable:</p>
+    <p>Components use the variable, never a pixel value:</p>
     <pre><code>{consumeExample}</code></pre>
     <p>
-      Components also expose opt-in override hooks named
-      <code>--rs-&lt;component&gt;-&lt;part&gt;-&lt;property&gt;</code>. These are never defined by the
-      library — set them anywhere in your own stylesheet, even on <code>:root</code>, and every
-      component picks them up:
+      To change just one component, set one of its CSS hooks instead. Each component’s page lists
+      its hooks:
     </p>
     <pre><code>{instanceOverrideExample}</code></pre>
-    <p>The tokens below are shown at their actual size.</p>
   </Typography>
 </Container>
 
 <Container>
   <Typography as="article">
     <h2>Border width</h2>
-    <p>A small scale: hairline by default, heavier for emphasis.</p>
+    <p>Thin by default, and thicker for emphasis.</p>
   </Typography>
 </Container>
 <Container padded>
   <Grid as="ul" columns={3}>
-    {widths.map((width) => (
-      <Card as="li">
-        <div
-          style={`height: var(--rs-space-5); background: var(--rs-color-surface-elevated); border: var(--rs-border-width${width.name}) solid var(--rs-color-border);`}
-          aria-hidden="true"
-        />
-        <h3 class="rs-card__title">{width.title}</h3>
-        <p class="rs-card__description">{width.description}</p>
-        <Typography slot="meta"><code>{width.token}</code></Typography>
-      </Card>
-    ))}
+    {
+      widths.map((width) => (
+        <Card as="li">
+          <div
+            style={`height: var(--rs-space-5); background: var(--rs-color-surface-elevated); border: var(--rs-border-width${width.name}) solid var(--rs-color-border);`}
+            aria-hidden="true"
+          />
+          <h3 class="rs-card__title">{width.title}</h3>
+          <p class="rs-card__description">{width.description}</p>
+          <Typography slot="meta">
+            <code>{width.token}</code>
+          </Typography>
+        </Card>
+      ))
+    }
   </Grid>
 </Container>
 
 <Container>
   <Typography as="article">
     <h2>Radius scale</h2>
-    <p>Each swatch uses its token directly.</p>
   </Typography>
 </Container>
 <Container padded>
   <Grid as="ul" columns={3}>
-    {radii.map((radius) => (
-      <Card as="li">
-        <div
-          style={`width: var(--rs-space-7); height: var(--rs-space-7); background: var(--rs-color-accent); border-radius: var(--rs-radius-${radius.name});`}
-          aria-hidden="true"
-        />
-        <h3 class="rs-card__title">Radius {radius.name}</h3>
-        <p class="rs-card__description">{radius.value}</p>
-        <Typography slot="meta"><code>--rs-radius-{radius.name}</code></Typography>
-      </Card>
-    ))}
+    {
+      radii.map((radius) => (
+        <Card as="li">
+          <div
+            style={`width: var(--rs-space-7); height: var(--rs-space-7); background: var(--rs-color-accent); border-radius: var(--rs-radius-${radius.name});`}
+            aria-hidden="true"
+          />
+          <h3 class="rs-card__title">Radius {radius.name}</h3>
+          <p class="rs-card__description">{radius.value}</p>
+          <Typography slot="meta">
+            <code>--rs-radius-{radius.name}</code>
+          </Typography>
+        </Card>
+      ))
+    }
   </Grid>
 </Container>

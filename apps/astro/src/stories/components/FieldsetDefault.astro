@@ -1,35 +1,174 @@
 ---
 import Container from '@labcat2020/rocketship/components/Container'
-import Field from '@labcat2020/rocketship/components/Field'
-import Fieldset from '@labcat2020/rocketship/components/Fieldset'
-import Input from '@labcat2020/rocketship/components/Input'
-import Label from '@labcat2020/rocketship/components/Label'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
 import Stack from '@labcat2020/rocketship/components/Stack'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import FieldsetDefaultExample from './FieldsetDefaultExample.astro'
+import exampleSource from './FieldsetDefaultExample.astro?raw'
+
+const attributes = [
+  {
+    name: 'disabled',
+    type: 'boolean',
+    default: 'false',
+    description: 'HTML attribute. Disables every control inside.',
+  },
+  { name: 'class', type: 'string', default: '—', description: 'Added to the <fieldset>.' },
+]
+
+const slots = [
+  { name: 'legend', description: 'The title. Shown first, as a <legend>.' },
+  {
+    name: '(default)',
+    description: 'The fields and any group hint or error, spaced evenly.',
+  },
+]
+
+const classes = [
+  {
+    name: 'rs-fieldset__hint',
+    description: 'Help for the whole group. Set the fieldset’s aria-describedby to its id.',
+  },
+  {
+    name: 'rs-fieldset__error',
+    description: 'An error for the whole group, connected the same way.',
+  },
+]
+
+const hooks = [
+  { name: '--rs-fieldset-gap', default: '--rs-space-4' },
+  { name: '--rs-fieldset-legend-color', default: '--rs-color-fg' },
+  { name: '--rs-fieldset-legend-font-size', default: '--rs-font-size-lg' },
+  { name: '--rs-fieldset-legend-font-weight', default: '--rs-font-weight-semibold' },
+  { name: '--rs-fieldset-hint-color', default: '--rs-color-muted' },
+  { name: '--rs-fieldset-error-color', default: '--rs-color-danger-text' },
+  { name: '--rs-fieldset-error-font-weight', default: '--rs-font-weight-semibold' },
+]
 ---
 
 <Container size="content" padded>
-  <Stack gap="xlarge">
-    <Fieldset>
-      <Fragment slot="legend">Billing address</Fragment>
-      <Field>
-        <Label for="billing-name">Name</Label>
-        <Input id="billing-name" name="billing-name" autocomplete="name" />
-      </Field>
-      <Field>
-        <Label for="billing-street">Street address</Label>
-        <Input id="billing-street" name="billing-street" autocomplete="street-address" />
-      </Field>
-    </Fieldset>
-    <Fieldset disabled>
-      <Fragment slot="legend">Shipping address</Fragment>
-      <Field>
-        <Label for="shipping-name">Name</Label>
-        <Input id="shipping-name" name="shipping-name" />
-      </Field>
-      <Field>
-        <Label for="shipping-street">Street address</Label>
-        <Input id="shipping-street" name="shipping-street" />
-      </Field>
-    </Fieldset>
+  <Stack gap="large">
+    <Typography as="article">
+      <h1>Fieldset</h1>
+      <p>
+        A fieldset groups related controls under one title, like the parts of an address or a set of
+        radios. Screen readers read the title out with each control.
+      </p>
+    </Typography>
+
+    <FieldsetDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="slots-caption"
+      ><Table
+        ><span slot="caption" id="slots-caption">Slots</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            slots.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="classes-caption"
+      ><Table
+        ><span slot="caption" id="classes-caption">Element classes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Class</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
   </Stack>
 </Container>

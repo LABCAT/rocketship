@@ -13,6 +13,7 @@ Copy and voice: `rocketship-story-copy.mdc`. Reasons: `_planning/component-revie
 ## Files
 
 - Astro: `apps/astro/src/stories/<Name>.stories.tsx`, the docs page `apps/astro/src/stories/components/<Name>Default.astro` and its example `apps/astro/src/stories/components/<Name>DefaultExample.astro`.
+- Astro pages that are not a component (Foundations, the homepage, themes): `<Name>.stories.tsx` and `components/<Name>Document.astro`.
 - Svelte: `apps/svelte/src/stories/<Name>.stories.ts` and `apps/svelte/src/stories/components/<Name>Default.svelte`.
 - Every story file sets `parameters: { a11y: { disable: false } }`.
 - Astro story files import the wrapper plus each library component it uses: `import '@labcat2020/rocketship/components/Stack'`.
@@ -21,13 +22,15 @@ Copy and voice: `rocketship-story-copy.mdc`. Reasons: `_planning/component-revie
 ## Titles
 
 - `Base/`: Container, Grid, Stack, Scroll, Button, Typography. Add new `Base/` stories to the sort order in `.storybook/preview.ts`.
-- `Forms/`: form controls and their wrappers (Field, Fieldset, Label).
+- `Forms/`: form controls and their wrappers (Label, Field, Fieldset).
 - `Components/`: every other component.
 - `Foundations/`: tokens.
+- `Introduction`: the homepage, first in the sort order so the site opens on it. `Themes/`: how to use themes, not listed in the sort order.
 - Titles are spaced words: `Forms/File Input`, not `Forms/FileInput`.
 - Sort by type, not alphabetically. `Forms/`: wrappers, text controls, choices, native-part controls. `Components/`: content on the page first, then what opens on demand.
 - A Svelte story uses the same title as its Astro story.
 - A component with a second story is listed in the sort order with `Default` first: `'Disclosure', ['Default', 'Accordion']`.
+- The sort order matches a story's display name, not its export: `'Three Columns'`, not `'ThreeColumns'`.
 
 ## Wrappers
 
@@ -44,6 +47,7 @@ Storybook is the docs site, so a component story is a docs page, like the Founda
   2. The live example: `<<Name><Aspect>Example />`.
   3. `<Typography as="article">` with `<h2 id="usage-heading">Usage</h2>` and the example's source, imported with `?raw`: `<pre tabindex="0" role="region" aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>`. The code block scrolls on narrow screens, so it is a named focusable region.
   4. On `Default` only: the API as library `<Table>`s, each in a `<Scroll tabindex="0" role="region" aria-labelledby="…">` named by the table's caption, because long types overflow a phone: props and attributes (name, type, default, description), slots (unless the default slot is the only one), element classes (when the consumer writes the anatomy, as on Card), CSS hooks (property, token default).
+- Astro drops the space when `<code>` starts a line in prose, so end the line before it with `{' '}`.
 - Write only what a user will want to know. Nothing repeats the example or the tables, and nothing teaches generic CSS. A how-to section earns its place only by answering what they cannot.
 - The example file holds only the component markup and its imports, so the usage code is exactly what renders. A wrapper with nothing to show on its own (Container) has no example: Usage is a short static snippet, and the visual lives in an aspect (`Sizes`).
 - Keep the tables accurate: update them with every prop, slot or hook change.
@@ -53,8 +57,8 @@ Storybook is the docs site, so a component story is a docs page, like the Founda
 - Each story file exports one story and shows one aspect.
 - A second aspect (sizes, gaps) is a second file: `<Name>.<aspect>.stories.tsx` exporting `<Aspect>`, wrapper `<Name><Aspect>`.
 - States are not aspects. Disabled, required and error examples sit beside the default in the same story.
-- Name the export for what it shows: one example `Default`; a comparison `Variants`, `States` or `<Aspect>`.
-- A control with several states exports `States` (Select). A component whose only extra state is native behaviour exports `Default` (Fieldset).
+- A component's first story is `Default`, its docs page. Its variants and states sit together in that page's example.
+- A second aspect is named for what it shows: `Sizes`, `Gaps`, `Set`.
 
 ## Content
 

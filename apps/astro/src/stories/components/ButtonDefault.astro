@@ -13,31 +13,32 @@ const attributes = [
     type: "'primary' | 'secondary' | 'ghost' | 'danger'",
     default: "'primary'",
     description:
-      'Use one primary per view for the main action, secondary or ghost for the rest, and danger for an action that deletes or cannot be undone.',
+      'Primary for the main action, secondary or ghost for the rest, and danger for an action that deletes something or can’t be undone.',
   },
   {
     name: 'size',
     type: "'small' | 'medium' | 'large'",
     default: "'medium'",
-    description: 'Medium lines up with a text input. Small is shorter; large has larger text.',
+    description:
+      'Medium is the same height as a text input. Small is shorter, and large has bigger text.',
   },
   {
     name: 'href',
     type: 'string',
     default: '—',
-    description: 'Renders a link that looks like a button. Without it, a <button>.',
+    description: 'Makes it a link that looks like a button. Without it, it’s a <button>.',
   },
   {
     name: 'disabled',
     type: 'boolean',
     default: 'false',
-    description: 'Disables a button, or turns a link into an unavailable one with no href.',
+    description: 'Disables a button. On a link, it removes the href so the link can’t be used.',
   },
   {
     name: 'type',
     type: "'button' | 'submit' | 'reset'",
     default: "'button'",
-    description: 'Native attribute. Use submit for a form’s send button.',
+    description: 'HTML attribute. Use submit for a form’s send button.',
   },
   { name: 'class', type: 'string', default: '—', description: 'Added to the root element.' },
 ]
@@ -55,9 +56,9 @@ const hooks = [
     <Typography as="article">
       <h1>Button</h1>
       <p>
-        A button runs an action. Give it an <code>href</code> and it becomes a link that looks like a
-        button. Use one primary button for the main action on a page and secondary or ghost buttons for
-        the rest.
+        Use a button for an action, like saving a form. Add <code>href</code> and it becomes a link that
+        looks like a button. Use one primary button for the main action on a page, secondary or ghost
+        buttons for the rest, and danger for an action that deletes something.
       </p>
     </Typography>
 

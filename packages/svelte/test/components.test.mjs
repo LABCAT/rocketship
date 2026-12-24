@@ -572,9 +572,18 @@ test('Container styles compile through the shared barrel and keep every Astro se
 test('Typography styles compile through the shared barrel and keep the Astro element rules', async () => {
   const css = await compileStyleBlock(styleBlockOf('Typography'))
 
-  for (const selector of ['.rs-typography', '.rs-typography h1', '.rs-typography a']) {
+  for (const selector of [':where(.rs-typography) h1', ':where(.rs-typography) a']) {
     assert.ok(css.includes(selector), `compiled Typography CSS must contain ${selector}`)
   }
+  assert.doesNotMatch(
+    css,
+    /(^|[\s,}])\.rs-typography\b/,
+    'every tag rule is scoped at tag weight, so a class inside the prose wins',
+  )
+})
+
+test('Typography style block is identical to Typography.astro inside :global', () => {
+  assertPortsAstroStyle('Typography')
 })
 
 test('Button renders .rs-button with a modifier only for a non-default variant or size', async () => {

@@ -111,6 +111,7 @@ const storyFixtures = [
   { label: 'TableStriped', file: 'TableStriped.svelte' },
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
+  { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -151,6 +152,7 @@ test('the story examples render without axe violations', async () => {
     'FileInput',
     'Input',
     'Label',
+    'Popover',
     'Radio',
     'RadioGroup',
     'RangeInput',
@@ -165,7 +167,12 @@ test('the story examples render without axe violations', async () => {
   }
 
   // Docs pages render their example, so the examples are linked the same way.
-  for (const name of ['ButtonDefaultExample', 'ScrollDefaultExample', 'TableDefaultExample']) {
+  for (const name of [
+    'ButtonDefaultExample',
+    'ScrollDefaultExample',
+    'TableDefaultExample',
+    'PopoverDefaultExample',
+  ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }
 

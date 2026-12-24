@@ -1,6 +1,10 @@
 import '@labcat2020/rocketship/styles'
+import { globalTypes, initialGlobals, decorators } from './addons/prefers-color-scheme/preview.ts'
 
 export default {
+  globalTypes,
+  initialGlobals,
+  decorators,
   parameters: {
     layout: 'fullscreen',
     // Copies the order of apps/astro/.storybook/preview.ts (decision 147), listing only the groups
@@ -50,6 +54,8 @@ export default {
             'Alert',
             'Disclosure',
             ['Default', 'Accordion'],
+            'Dialog',
+            'Popover',
           ],
         ],
       },

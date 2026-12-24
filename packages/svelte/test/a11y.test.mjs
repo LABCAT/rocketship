@@ -80,10 +80,6 @@ const compileToCache = async (name, source) => {
 
 const storyFixtures = [
   { label: 'CardDefault', file: 'CardDefault.svelte' },
-  { label: 'DisclosureDefault', file: 'DisclosureDefault.svelte' },
-  { label: 'DisclosureSnippets', file: 'DisclosureSnippets.svelte' },
-  { label: 'AccordionMultiple', file: 'AccordionMultiple.svelte' },
-  { label: 'AccordionSingle', file: 'AccordionSingle.svelte' },
   { label: 'FieldsetDefault', file: 'FieldsetDefault.svelte' },
   { label: 'FigureDefault', file: 'FigureDefault.svelte' },
   { label: 'FigureDefaultExample', file: 'FigureDefaultExample.svelte' },
@@ -163,7 +159,6 @@ test('the story examples render without axe violations', async () => {
     'Checkbox',
     'Container',
     'Dialog',
-    'Disclosure',
     'Field',
     'Fieldset',
     'Figure',
@@ -188,6 +183,8 @@ test('the story examples render without axe violations', async () => {
   // Docs pages render their example, so the examples are linked the same way.
   for (const name of [
     'ButtonDefaultExample',
+    'DisclosureDefaultExample',
+    'DisclosureAccordionExample',
     'ScrollDefaultExample',
     'TableDefaultExample',
     'PopoverDefaultExample',

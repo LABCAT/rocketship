@@ -23,7 +23,6 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Textarea`   | `@labcat2020/rocketship-svelte/components/Textarea`   | `Textarea.astro`   |
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
-| `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
 | `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
 | `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
 | `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |

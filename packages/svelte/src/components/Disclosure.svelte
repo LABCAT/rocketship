@@ -1,22 +1,3 @@
-<script module lang="ts">
-  import { createContext } from 'svelte'
-
-  /**
-   * A disclosure registered with an Accordion. `isOpen` lets the accordion reconcile
-   * panels when it switches into single-open mode, and `close` is how it collapses a
-   * sibling.
-   */
-  export type AccordionItem = { isOpen: () => boolean; close: () => void }
-
-  export type AccordionContext = {
-    register: (item: AccordionItem) => void
-    unregister: (item: AccordionItem) => void
-    opened: (item: AccordionItem) => void
-  }
-
-  export const [getAccordion, setAccordion, hasAccordion] = createContext<AccordionContext>()
-</script>
-
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
@@ -43,30 +24,6 @@
     ontoggle,
     ...attrs
   }: Props = $props()
-
-  const accordion = hasAccordion() ? getAccordion() : undefined
-
-  const self: AccordionItem = {
-    isOpen: () => open,
-    close: () => {
-      open = false
-    },
-  }
-
-  $effect(() => {
-    if (!accordion) return
-    accordion.register(self)
-    if (untrack(() => open)) accordion.opened(self)
-    return () => accordion.unregister(self)
-  })
-
-  // `<details>` fires `toggle` once its own open state has changed, so mirroring the
-  // element here is what gives consumers a working `bind:open`.
-  const onToggle: ToggleEventHandler<HTMLDetailsElement> = (event) => {
-    open = event.currentTarget.open
-    if (open) accordion?.opened(self)
-    ontoggle?.(event)
-  }
 
   const classes = $derived(['rs-disclosure', className].filter(Boolean).join(' '))
 </script>

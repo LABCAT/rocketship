@@ -92,6 +92,10 @@ Each component spreads unknown attributes onto its rendered element and composes
 
 **Sanitize before you pass it.** The prop renders trusted HTML verbatim and does not sanitize its input, so it is only safe for content you control or content already sanitized at the boundary. Never pass unsanitized user input, request data, or third-party HTML through it — run it through a sanitizer (for example DOMPurify) first, or render structured markup with the `children` snippet instead.
 
+### `Typography` styling
+
+The tag rules are scoped with `:where(.rs-typography)`, so they weigh no more than the tag itself. A component or class of your own inside the prose keeps its own styles. To override a tag rule, any class selector is enough.
+
 ### `Field`, `Input` and `Textarea`
 
 `Field` hands each control its wiring through the `children` snippet: `id`, `aria-describedby`, `aria-invalid`, `required` and `disabled`. Spread that object onto `Input` or `Textarea` so the label, hint and error text stay linked to the control.
@@ -157,6 +161,18 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
   <li>Deploy the preview.</li>
   <li>Run the smoke tests.</li>
 </Stack>
+```
+
+### `Grid`
+
+`Grid` lays out cards or other content in equal columns. It has one column, then two from 500px; `columns={3}` or `columns={4}` adds the third or fourth from 700px. It measures its container, not the screen, so place it inside a `Container`. Render it as `ul` or `ol` to get list semantics, and it adds `role="list"` so Safari/VoiceOver keep them despite `list-style: none`. Set `--rs-grid-gap` to change the space between items.
+
+```svelte
+<Grid as="ul" columns={3}>
+  <li>Production</li>
+  <li>Staging</li>
+  <li>Preview</li>
+</Grid>
 ```
 
 ### `Popover`

@@ -111,8 +111,13 @@ const storyFixtures = [
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
   { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
+  { label: 'GridDefault', file: 'GridDefault.svelte' },
+  { label: 'GridThree', file: 'GridThree.svelte' },
+  { label: 'GridFour', file: 'GridFour.svelte' },
   { label: 'DialogDefault', file: 'DialogDefault.svelte' },
   { label: 'DialogDefaultExample', file: 'DialogDefaultExample.svelte' },
+  { label: 'TypographyDefault', file: 'TypographyDefault.svelte' },
+  { label: 'TypographyProse', file: 'TypographyProse.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -152,6 +157,7 @@ test('the story examples render without axe violations', async () => {
     'Fieldset',
     'Figure',
     'FileInput',
+    'Grid',
     'Input',
     'Label',
     'Popover',
@@ -167,15 +173,16 @@ test('the story examples render without axe violations', async () => {
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
   }
-
   // Docs pages render their example, so the examples are linked the same way.
   for (const name of [
     'ButtonDefaultExample',
     'ScrollDefaultExample',
     'TableDefaultExample',
     'PopoverDefaultExample',
-    'DialogDefaultExample',
+    'GridDefaultExample',
     'FigureDefaultExample',
+    'DialogDefaultExample',
+    'TypographyDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

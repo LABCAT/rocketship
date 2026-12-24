@@ -768,6 +768,32 @@ test('the Dialog story is one Default docs page over a closed, script-free alert
   }
 })
 
+test('the Menu story is one Default docs page over links, actions and a named icon button', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Menu.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Menu.stories.ts'])
+
+  const story = read(join(storiesDir, 'Menu.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Menu'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Menu story must enable a11y')
+  assert.match(story, /export const Default/)
+
+  const example = read(join(storiesDir, 'components', 'MenuDefaultExample.svelte'))
+  for (const copy of ['My treehouses', 'Back to Metal Monkey home', 'Log out']) {
+    assert.ok(example.includes(copy), `the example offers “${copy}”`)
+  }
+  assert.match(example, /'aria-label': 'Site menu'/, 'the hamburger button has a name')
+  assert.match(example, /<a class="rs-menu__item" role="menuitem"/, 'link items')
+  assert.match(example, /onclick=/, 'button items act')
+
+  const page = read(join(storiesDir, 'components', 'MenuDefault.svelte'))
+  assert.ok(page.includes("import exampleSource from './MenuDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<MenuDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /<h2 id="usage-heading">Usage<\/h2>/)
+
+  const preview = read(join(appRoot, '.storybook', 'preview.ts'))
+  assert.match(preview, /'Popover',\s*'Menu',/, 'Menu follows Popover in the sort order')
+})
+
 test('the Alert and Stack stories mirror the Astro story structure', () => {
   const alert = read(join(storiesDir, 'components', 'AlertVariants.svelte'))
   const stackDefault = read(join(storiesDir, 'components', 'StackDefault.svelte'))
@@ -880,7 +906,6 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     .filter((name) => /title:\s*'Forms\//.test(read(join(storiesDir, name))))
     .sort()
   assert.deepEqual(forms, Object.keys(expected).sort(), 'Forms/ holds the form controls only')
-
 })
 
 /** The top-level group names of a sort order, without their nested lists. */

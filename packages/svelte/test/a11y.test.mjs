@@ -114,6 +114,8 @@ const storyFixtures = [
   { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
   { label: 'DialogDefault', file: 'DialogDefault.svelte' },
   { label: 'DialogDefaultExample', file: 'DialogDefaultExample.svelte' },
+  { label: 'MenuDefault', file: 'MenuDefault.svelte' },
+  { label: 'MenuDefaultExample', file: 'MenuDefaultExample.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -155,6 +157,7 @@ test('the story examples render without axe violations', async () => {
     'FileInput',
     'Input',
     'Label',
+    'Menu',
     'Popover',
     'Radio',
     'RadioGroup',
@@ -176,6 +179,7 @@ test('the story examples render without axe violations', async () => {
     'TableDefaultExample',
     'PopoverDefaultExample',
     'DialogDefaultExample',
+    'MenuDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

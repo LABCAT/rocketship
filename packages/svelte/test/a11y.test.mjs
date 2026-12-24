@@ -105,6 +105,10 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'TableDefault', file: 'TableDefault.svelte' },
+  { label: 'TableStriped', file: 'TableStriped.svelte' },
+  { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
+  { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -154,11 +158,19 @@ test('the story examples render without axe violations', async () => {
     'Radio',
     'RadioGroup',
     'RangeInput',
+    'Scroll',
     'Select',
     'Stack',
+    'Table',
     'Textarea',
+    'Typography',
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
+  }
+
+  // Docs pages render their example, so the examples are linked the same way.
+  for (const name of ['ScrollDefaultExample', 'TableDefaultExample']) {
+    await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }
 
   const failures = []

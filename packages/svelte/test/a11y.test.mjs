@@ -144,6 +144,7 @@ test('the story examples render without axe violations', async () => {
     'Select',
     'Stack',
     'Textarea',
+    'Typography',
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
   }

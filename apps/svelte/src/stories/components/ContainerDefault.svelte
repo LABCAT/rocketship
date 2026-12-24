@@ -13,6 +13,41 @@
   …
 </Container>`
 
+  const attributes = [
+    {
+      name: 'size',
+      type: "'default' | 'content' | 'wide' | 'full'",
+      default: "'default'",
+      description:
+        'The widest the content gets: 1000px, 600px (800px from 992px), 1200px, or the whole width. The side spacing sits outside it.',
+    },
+    {
+      name: 'padded',
+      type: 'boolean',
+      default: 'false',
+      description: 'Adds space above and below: 20px, then 30px from 768px and 40px from 992px.',
+    },
+    {
+      name: 'flush',
+      type: 'boolean',
+      default: 'false',
+      description: 'Removes the space on each side. Content still stays clear of a phone’s notch.',
+    },
+    {
+      name: 'as',
+      type: "'div' | 'section' | 'main' | 'article' | 'header' | 'footer' | 'nav'",
+      default: "'div'",
+      description: 'The root element.',
+    },
+    { name: 'class', type: 'string', default: '—', description: 'Added to the root element.' },
+  ]
+
+  const hooks = [
+    { name: '--rs-container-gutter', default: '--rs-space-4' },
+    { name: '--rs-container-padding-block', default: '20px, 30px from md, 40px from lg' },
+    { name: '--rs-container-padding-block-start', default: '—' },
+    { name: '--rs-container-padding-block-end', default: '—' },
+  ]
 </script>
 
 <Container size="content" padded>

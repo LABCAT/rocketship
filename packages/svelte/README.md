@@ -66,7 +66,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
 | `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
 | `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
-| `Button`     | `as` (`button`, `a`), `href`, `variant` (`primary`, `secondary`, `ghost`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`         |
+| `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                     |
 | `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
 | `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                     |
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
@@ -118,6 +118,18 @@ Each component spreads unknown attributes onto its rendered element and composes
 ```
 
 Both controls also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height. A `Field` error flows into the control's `aria-invalid` and its modifier, so the styling follows the error text Field renders.
+
+### `Button`
+
+`href` decides the element: with it `Button` is an `<a>`, without it a `<button>` with `type="button"`. There is no `as` prop. `disabled` sets the native attribute on a button. On a link it drops the `href` and adds `role="link"`, `aria-disabled="true"`, `tabindex="-1"` and `rs-button--disabled`.
+
+```svelte
+<Button>Deploy</Button>
+<Button variant="danger">Delete deploy</Button>
+<Button href="/deploys/483/log" variant="secondary" size="small">View the deploy log</Button>
+```
+
+The sizes are fixed: `small` is 32px tall, `medium` is the height of a text input and `large` is 48px with bigger text. The defaults, `primary` and `medium`, emit no modifier class.
 
 ### `Alert`
 

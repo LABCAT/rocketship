@@ -409,6 +409,13 @@ test('packages/svelte exports Table from the barrel and as a subpath, like the A
   )
 })
 
+test('the barrel exports Container and its prop union types', () => {
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.match(barrel, /export \{ default as Container \} from '\.\/components\/Container\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Container\.svelte'/)
+})
+
 test('Container renders .rs-container and only the modifier for each size', async () => {
   const Container = await loadComponent('Container')
 

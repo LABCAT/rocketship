@@ -586,28 +586,16 @@ test('Typography style block is identical to Typography.astro inside :global', (
   assertPortsAstroStyle('Typography')
 })
 
-test('Button renders .rs-button with exactly one variant and one size modifier', async () => {
+test('Button renders .rs-button with a modifier only for a non-default variant or size', async () => {
   const Button = await loadComponent('Button')
 
-  const variants = ['primary', 'secondary', 'ghost']
-  const sizes = ['small', 'medium', 'large']
-  const modifiers = [
-    ...variants.map((v) => `rs-button--${v}`),
-    ...sizes.map((s) => `rs-button--${s}`),
-  ]
-
-  for (const variant of variants) {
-    for (const size of sizes) {
-      const classes = classList(renderMarkup(Button, { variant, size }), 'button')
-      assert.deepEqual(classes, ['rs-button', `rs-button--${variant}`, `rs-button--${size}`])
-      for (const modifier of modifiers) {
-        const expected = modifier === `rs-button--${variant}` || modifier === `rs-button--${size}`
-        assert.equal(
-          classes.includes(modifier),
-          expected,
-          `Button ${variant}/${size} must ${expected ? '' : 'not '}render ${modifier}`,
-        )
-      }
+  for (const variant of ['primary', 'secondary', 'ghost', 'danger']) {
+    for (const size of ['small', 'medium', 'large']) {
+      assert.deepEqual(classList(renderMarkup(Button, { variant, size }), 'button'), [
+        'rs-button',
+        ...(variant === 'primary' ? [] : [`rs-button--${variant}`]),
+        ...(size === 'medium' ? [] : [`rs-button--${size}`]),
+      ])
     }
   }
 })
@@ -618,11 +606,7 @@ test('Button defaults to a primary medium button and honours the type attribute'
   const defaultTag = openingTag(renderMarkup(Button), 'button')
   assert.ok(defaultTag.startsWith('<button'), 'Button defaults to the button tag')
   assert.match(defaultTag, /type="button"/, 'Button defaults to type="button"')
-  assert.deepEqual(classList(renderMarkup(Button), 'button'), [
-    'rs-button',
-    'rs-button--primary',
-    'rs-button--medium',
-  ])
+  assert.deepEqual(classList(renderMarkup(Button), 'button'), ['rs-button'])
 
   for (const type of ['submit', 'reset']) {
     assert.match(
@@ -640,20 +624,19 @@ test('Button disabled disables the native button and composes a consumer class',
   const tag = openingTag(markup, 'button')
 
   assert.match(tag, /\bdisabled\b/, 'disabled must render the native disabled attribute')
-  assert.deepEqual(classList(markup, 'button'), [
-    'rs-button',
-    'rs-button--primary',
-    'rs-button--medium',
-    'consumer-class',
-  ])
+  assert.doesNotMatch(tag, /aria-disabled|role=|tabindex/, 'a native button needs no ARIA')
+  assert.deepEqual(classList(markup, 'button'), ['rs-button', 'consumer-class'])
 })
 
-test('Button href or as="a" renders a disabled-aware link, never a button', async () => {
+test('Button href alone decides the element, and a disabled link cannot be used', async () => {
   const Button = await loadComponent('Button')
 
   const linkMarkup = renderMarkup(Button, { href: '/docs' })
   assert.ok(!openingTag(linkMarkup, 'button'), 'a href must not render a <button>')
-  assert.match(openingTag(linkMarkup, 'a'), /href="\/docs"/)
+  const linkTag = openingTag(linkMarkup, 'a')
+  assert.match(linkTag, /href="\/docs"/)
+  assert.doesNotMatch(linkTag, /type=|role=|tabindex|aria-disabled/)
+  assert.deepEqual(classList(linkMarkup, 'a'), ['rs-button'])
 
   const disabledMarkup = renderMarkup(Button, { href: '/docs', disabled: true })
   const disabledTag = openingTag(disabledMarkup, 'a')
@@ -661,36 +644,64 @@ test('Button href or as="a" renders a disabled-aware link, never a button', asyn
   assert.match(disabledTag, /role="link"/, 'disabled link keeps an explicit role')
   assert.match(disabledTag, /tabindex="-1"/, 'disabled link is removed from tab order')
   assert.doesNotMatch(disabledTag, /href=/, 'disabled link drops href')
-  assert.deepEqual(classList(disabledMarkup, 'a'), [
-    'rs-button',
-    'rs-button--primary',
-    'rs-button--medium',
-  ])
+  assert.deepEqual(classList(disabledMarkup, 'a'), ['rs-button', 'rs-button--disabled'])
 
   const asMarkup = renderMarkup(Button, { as: 'a' })
-  assert.ok(!openingTag(asMarkup, 'button'), 'as="a" must not render a <button>')
-  assert.match(openingTag(asMarkup, 'a'), /href="#"/, 'an enabled link falls back to href="#"')
+  assert.ok(openingTag(asMarkup, 'button'), 'there is no as prop: without href it is a button')
 })
 
-test('Button styles compile through the shared barrel and keep every Astro selector', async () => {
-  const css = await compileStyleBlock(styleBlockOf('Button'))
+test('Button keeps a consumer role, tabindex and aria-disabled on a link unless it is disabled', async () => {
+  const Button = await loadComponent('Button')
+  const props = { href: '/docs', role: 'menuitem', tabindex: -1, 'aria-disabled': 'false' }
 
-  for (const selector of [
-    '.rs-button',
-    '.rs-button--secondary',
-    '.rs-button--ghost',
-    '.rs-button--small',
-    '.rs-button--medium',
-    '.rs-button--large',
-  ]) {
-    assert.ok(css.includes(selector), `compiled Button CSS must contain ${selector}`)
-  }
+  const enabled = openingTag(renderMarkup(Button, props), 'a')
+  assert.match(enabled, /href="\/docs"/)
+  assert.match(enabled, /role="menuitem"/)
+  assert.match(enabled, /tabindex="-1"/)
+  assert.match(enabled, /aria-disabled="false"/)
 
-  assert.match(
-    css,
-    /@container\s*\(min-width:\s*500px\)/,
-    'Button sizes must restate through the sm container query',
+  const disabled = openingTag(
+    renderMarkup(Button, { ...props, tabindex: 0, disabled: true }),
+    'a',
   )
+  assert.match(disabled, /role="link"/, 'the disabled state wins over a consumer role')
+  assert.match(disabled, /tabindex="-1"/, 'the disabled state wins over a consumer tabindex')
+  assert.match(disabled, /aria-disabled="true"/)
+  assert.doesNotMatch(disabled, /href=|menuitem/)
+})
+
+test('Button keeps the Astro style block inside :global, with fixed sizes', async () => {
+  const lines = (block) =>
+    block
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Button.astro'),
+    'utf8',
+  )
+  const [, ...rules] = lines(astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1])
+
+  assert.deepEqual(lines(styleBlockOf('Button')), [
+    "@use '@labcat2020/rocketship/styles/mixins' as *;",
+    ':global {',
+    ...rules,
+    '}',
+  ])
+
+  const css = await compileStyleBlock(styleBlockOf('Button'))
+  for (const modifier of ['secondary', 'ghost', 'danger', 'disabled', 'small', 'large']) {
+    assert.ok(css.includes(`.rs-button--${modifier}`), `compiled CSS must style --${modifier}`)
+  }
+  assert.doesNotMatch(css, /\.rs-button--(primary|medium)\b/, 'the defaults have no modifier')
+  assert.doesNotMatch(css, /@container/, 'sizes are fixed and never grow with the container')
+})
+
+test('packages/svelte exports Button and its types from the barrel', () => {
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.match(barrel, /export \{ default as Button \} from '\.\/components\/Button\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Button\.svelte'/)
 })
 
 test('Card renders the block plus body/content wrappers and no media band by default', async () => {
@@ -2251,6 +2262,83 @@ test('Disclosure and Accordion styles compile through the shared barrel with the
   for (const selector of ['.rs-accordion', '.rs-accordion--single']) {
     assert.ok(accordion.includes(selector), `compiled Accordion CSS must contain ${selector}`)
   }
+})
+
+test('Popover is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Popover'], './src/components/Popover.svelte')
+  assert.equal(basePkg.exports['./components/Popover'], './src/components/Popover.astro')
+  assert.match(barrel, /export \{ default as Popover \} from '\.\/components\/Popover\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Popover\.svelte'/)
+  assert.match(loadComponentSource('Popover'), /export type PopoverProps = \{/)
+})
+
+test('Popover renders an auto popover div with no role around its children', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    children: snippet('<h2 class="rs-popover__title">Build 482 passed</h2>'),
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="auto"/)
+  assert.doesNotMatch(tag, /role=/, 'a popover is not a dialog')
+  assert.deepEqual(classList(markup), ['rs-popover'])
+  assert.match(
+    visible(markup),
+    /^<div [^>]*><h2 class="rs-popover__title">Build 482 passed<\/h2><\/div>$/,
+    'the content sits directly in the root, with no wrapper',
+  )
+})
+
+test('Popover lets a consumer override popover, and spreads attributes and a class', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    popover: 'manual',
+    id: 'build-482',
+    role: 'group',
+    class: 'consumer-class',
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="manual"/)
+  assert.doesNotMatch(tag, /popover="auto"/)
+  assert.match(tag, /id="build-482"/)
+  assert.match(tag, /role="group"/)
+  assert.deepEqual(classList(markup), ['rs-popover', 'consumer-class'])
+})
+
+test('Popover ships no script of its own: no state, effects or event handlers', () => {
+  const source = loadComponentSource('Popover')
+
+  assert.doesNotMatch(source, /\$state|\$effect|\$bindable|onMount|addEventListener|\bon[a-z]+=/)
+})
+
+test('Popover styles match the Astro rule block', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Popover.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Popover')), rules(astroBlock))
+
+  const css = await compileStyleBlock(styleBlockOf('Popover'))
+  assert.match(css, /\.rs-popover:popover-open\s*\{\s*display:\s*flex/, 'flex only while open')
+  assert.match(css, /@supports \(position-area: block-end\)/, 'anchoring is progressive')
+  assert.match(css, /position-anchor:\s*auto/)
 })
 
 test('the README Astro-original column matches what is actually on disk', () => {

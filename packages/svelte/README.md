@@ -24,6 +24,7 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
+| `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -65,11 +66,12 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
 | `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
 | `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
-| `Button`     | `as` (`button`, `a`), `href`, `variant` (`primary`, `secondary`, `ghost`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`         |
+| `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                     |
 | `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
 | `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                     |
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
+| `Popover`    | `children` snippet, `class`                                                                                                                         |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
@@ -121,6 +123,18 @@ The tag rules are scoped with `:where(.rs-typography)`, so they weigh no more th
 
 Both controls also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height. A `Field` error flows into the control's `aria-invalid` and its modifier, so the styling follows the error text Field renders.
 
+### `Button`
+
+`href` decides the element: with it `Button` is an `<a>`, without it a `<button>` with `type="button"`. There is no `as` prop. `disabled` sets the native attribute on a button. On a link it drops the `href` and adds `role="link"`, `aria-disabled="true"`, `tabindex="-1"` and `rs-button--disabled`.
+
+```svelte
+<Button>Deploy</Button>
+<Button variant="danger">Delete deploy</Button>
+<Button href="/deploys/483/log" variant="secondary" size="small">View the deploy log</Button>
+```
+
+The sizes are fixed: `small` is 32px tall, `medium` is the height of a text input and `large` is 48px with bigger text. The defaults, `primary` and `medium`, emit no modifier class.
+
 ### `Alert`
 
 `Alert` is a fixed `div` styling the message, never the markup inside it. It takes no title prop, title snippet or content wrapper: write the elements yourself and apply `rs-alert__title` and `rs-alert__description`, choosing the heading level the page outline needs.
@@ -145,6 +159,18 @@ Both controls also work standalone. `invalid` raises `aria-invalid` and applies 
   <li>Deploy the preview.</li>
   <li>Run the smoke tests.</li>
 </Stack>
+```
+
+### `Popover`
+
+`Popover` is a `<div popover="auto">` with the `.rs-popover` block and no role. It ships no JavaScript: a button with `popovertarget` set to its `id` opens and closes it, and the Escape key or a click outside closes it. Write the content yourself with `rs-popover__title` and `rs-popover__description`. Pass `popover="manual"` so only its button closes it. In browsers with CSS anchor positioning the panel sits under its button; elsewhere it shows in the middle of the screen.
+
+```svelte
+<Button popovertarget="build-482">Build 482</Button>
+<Popover id="build-482">
+  <h2 class="rs-popover__title">Build 482 passed</h2>
+  <p class="rs-popover__description">Finished in 3 minutes on main.</p>
+</Popover>
 ```
 
 ### `Select`

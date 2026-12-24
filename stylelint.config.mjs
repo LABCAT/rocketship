@@ -32,7 +32,6 @@ export default {
   ignoreFiles: [
     'packages/base/src/components/Typography.astro',
     'packages/svelte/src/components/Card.svelte',
-    'packages/svelte/src/components/Disclosure.svelte',
     'packages/svelte/src/components/Field.svelte',
     'packages/svelte/src/components/Figure.svelte',
     'packages/svelte/src/components/Input.svelte',

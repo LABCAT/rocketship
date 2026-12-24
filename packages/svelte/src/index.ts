@@ -1,5 +1,4 @@
 /// <reference types="svelte" />
-export { default as Accordion } from './components/Accordion.svelte'
 export { default as Button } from './components/Button.svelte'
 export { default as Checkbox } from './components/Checkbox.svelte'
 export { default as Disclosure } from './components/Disclosure.svelte'
@@ -17,7 +16,6 @@ export { default as Select } from './components/Select.svelte'
 export { default as Stack } from './components/Stack.svelte'
 export { default as Table } from './components/Table.svelte'
 export { default as Textarea } from './components/Textarea.svelte'
-export type * from './components/Accordion.svelte'
 export type * from './components/Button.svelte'
 export type * from './components/Checkbox.svelte'
 export type * from './components/Disclosure.svelte'

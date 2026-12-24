@@ -173,7 +173,7 @@ const mountComponent = async (Component, props = {}) => {
 }
 
 /**
- * Client-side fixture harness for the interactive components (Accordion/Disclosure). It shares
+ * Client-side fixture harness for the Disclosure component. It shares
  * the jsdom globals and Svelte client runtime installed by setupDom above, so both harnesses run
  * against one DOM. Components are compiled with `generate: 'client'` and their relative component
  * imports and the bare `svelte` specifier are rewritten to resolve from the cache directory.
@@ -233,16 +233,12 @@ const mountFixture = async (markup, script = '') => {
   ).href
   const { mount, flushSync } = await import(clientEntry)
 
-  // Both components must exist on disk before either is imported, because the compiled
-  // Accordion imports the compiled Disclosure at module link time.
-  for (const name of ['Accordion', 'Disclosure']) {
-    await writeClientComponent(name, loadComponentSource(name), { stable: true })
-  }
+  // The component must exist on disk before the fixture that imports it is linked.
+  await writeClientComponent('Disclosure', loadComponentSource('Disclosure'), { stable: true })
 
   const Fixture = await loadFixtureComponent(
     `Fixture-${randomUUID()}`,
     `<script lang="ts">
-  import Accordion from './Accordion.svelte'
   import Disclosure from './Disclosure.svelte'
   ${script}
 </script>
@@ -1905,149 +1901,76 @@ test('packages/svelte/src/index.ts re-exports Field and Label with their prop un
   }
 })
 
-test('Disclosure and Accordion are exported with subpaths and exported prop union types', () => {
+test('Disclosure is exported from the barrel and as a subpath, and Accordion is gone', () => {
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
   const index = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
 
-  for (const name of ['Accordion', 'Disclosure']) {
-    assert.equal(
-      pkg.exports[`./components/${name}`],
-      `./src/components/${name}.svelte`,
-      `packages/svelte must export ./components/${name}`,
-    )
-    assert.match(
-      index,
-      new RegExp(`export \\{ default as ${name} \\}`),
-      `${name} must be re-exported`,
-    )
-    assert.match(
-      index,
-      new RegExp(`export type \\* from './components/${name}.svelte'`),
-      `${name} prop types must be re-exported`,
-    )
-  }
-
-  const disclosure = loadComponentSource('Disclosure')
-  assert.match(disclosure, /export type DisclosureTag = 'details'/)
-  const accordion = loadComponentSource('Accordion')
-  assert.match(accordion, /export type AccordionMode = 'multiple' \| 'single'/)
-  assert.match(accordion, /export type AccordionTag = 'div' \| 'section' \| 'article' \| 'ul'/)
-})
-
-test('Disclosure renders native details/summary, the rs-disclosure classes, and spreads attrs', async () => {
-  const Disclosure = await loadComponent('Disclosure')
-  const markup = renderMarkup(Disclosure, {
-    summary: 'Release notes',
-    id: 'notes',
-    'data-testid': 'notes',
-    children: snippet('<p>Body</p>'),
-  })
-
-  const root = openingTag(markup, 'details')
-  assert.ok(
-    classList(markup, 'details').includes('rs-disclosure'),
-    'the root must be a details element with rs-disclosure',
-  )
-  assert.match(root, /id="notes"/, 'native attributes must spread onto the root')
-  assert.match(root, /data-testid="notes"/, 'data attributes must spread onto the root')
-  assert.ok(
-    markup.includes('<summary class="rs-disclosure__summary"'),
-    'the summary must carry its element class',
-  )
-  assert.ok(
-    markup.includes('rs-disclosure__label'),
-    'the summary label must carry its element class',
-  )
-  assert.ok(
-    markup.includes('<span class="rs-disclosure__indicator" aria-hidden="true">'),
-    'the indicator must be decorative',
-  )
-  assert.ok(
-    markup.includes('<div class="rs-disclosure__panel">'),
-    'the panel must carry its element class',
-  )
-
-  const closed = renderMarkup(Disclosure, { summary: 'Release notes' })
-  assert.ok(
-    !openingTag(closed, 'details').includes('open'),
-    'a closed disclosure must not render the open attribute',
-  )
-
-  const opened = renderMarkup(Disclosure, { summary: 'Release notes', open: true })
-  assert.match(
-    openingTag(opened, 'details'),
-    /\bopen\b/,
-    'an open disclosure must render the open attribute',
-  )
-})
-
-test('Disclosure falls back to the summary snippet when no summary string is given', async () => {
-  const Disclosure = await loadComponent('Disclosure')
-  const markup = renderMarkup(Disclosure, {
-    summarySlot: snippet('<strong>Custom</strong> label'),
-    children: snippet('<p>Body</p>'),
-  })
-
-  assert.ok(
-    markup.includes('<strong>Custom</strong> label'),
-    'the summary snippet must render inside the summary',
-  )
-
-  const preferred = renderMarkup(Disclosure, {
-    summary: 'Plain label',
-    summarySlot: snippet('<strong>Custom</strong> label'),
-  })
-  assert.ok(preferred.includes('Plain label'), 'the summary string wins when both are provided')
-  assert.ok(
-    !preferred.includes('<strong>Custom</strong>'),
-    'the snippet must not render when a summary string exists',
-  )
-})
-
-test('bind:open stays in sync with the native details state in both directions', async () => {
-  const { window, target, flushSync, details } = await mountFixture(
-    `<Disclosure summary="Bound" bind:open>body</Disclosure>
-  <p data-state>{open}</p>`,
-    `let { open = $bindable(false) } = $props()`,
-  )
-
-  const element = details()[0]
-  const state = () => target.querySelector('[data-state]').textContent
-  assert.equal(element.open, false)
-  assert.equal(state(), 'false')
-
-  activateSummary(window, element, flushSync)
-  assert.equal(element.open, true, 'activating the summary must open the element')
-  assert.equal(state(), 'true', 'the bound parent state must follow the element')
-
-  activateSummary(window, element, flushSync)
-  assert.equal(element.open, false, 'activating again must close the element')
-  assert.equal(state(), 'false', 'the bound parent state must follow the element on close')
-})
-
-test('a programmatic open prop drives the element and a native toggle reports back', async () => {
-  const { window, target, flushSync, details } = await mountFixture(
-    `<Disclosure summary="Controlled" bind:open>body</Disclosure>
-  <p data-state>{open}</p>`,
-    `let { open = $bindable(false) } = $props()`,
-  )
-
-  const element = details()[0]
-  element.open = true
-  element.dispatchEvent(new window.Event('toggle', { bubbles: true }))
-  flushSync()
-
   assert.equal(
-    target.querySelector('[data-state]').textContent,
-    'true',
-    'a native toggle must reach the bound state',
+    pkg.exports['./components/Disclosure'],
+    './src/components/Disclosure.svelte',
+    'packages/svelte must export ./components/Disclosure',
   )
-  assert.equal(element.open, true)
+  assert.match(index, /export \{ default as Disclosure \} from '\.\/components\/Disclosure\.svelte'/)
+  assert.match(index, /export type \* from '\.\/components\/Disclosure\.svelte'/)
+  assert.match(loadComponentSource('Disclosure'), /export type DisclosureProps = \{/)
+
+  assert.equal(pkg.exports['./components/Accordion'], undefined, 'Accordion is not exported')
+  assert.doesNotMatch(index, /Accordion/, 'the barrel must not mention Accordion')
+  assert.ok(!existsSync(join(componentsDir, 'Accordion.svelte')), 'Accordion.svelte is deleted')
+})
+
+test('Disclosure renders one details element and passes native attributes through', async () => {
+  const Disclosure = await loadComponent('Disclosure')
+  const markup = visible(
+    renderMarkup(Disclosure, {
+      class: 'faq',
+      id: 'notes',
+      name: 'plans',
+      'data-testid': 'notes',
+      summary: snippet('<span>Release notes</span>'),
+      children: snippet('<p class="rs-disclosure__description">Body</p>'),
+    }),
+  )
+
+  assert.deepEqual(classList(markup, 'details'), ['rs-disclosure', 'faq'])
+  const root = openingTag(markup, 'details')
+  assert.match(root, /id="notes"/)
+  assert.match(root, /name="plans"/)
+  assert.match(root, /data-testid="notes"/)
+  assert.doesNotMatch(root, /\sopen\b/, 'a disclosure is closed unless open is written')
+  assert.doesNotMatch(markup, /<div|rs-disclosure__(label|indicator|panel)/, 'no wrappers')
+
+  const opened = renderMarkup(Disclosure, { open: true })
+  assert.match(openingTag(opened, 'details'), /\sopen\b/)
+})
+
+test('Disclosure renders the summary snippet first, and no summary element without it', async () => {
+  const Disclosure = await loadComponent('Disclosure')
+  const markup = visible(
+    renderMarkup(Disclosure, {
+      summary: snippet('<strong>Release</strong>'),
+      children: snippet('<p>Body</p>'),
+    }),
+  )
+
+  assert.match(
+    markup,
+    /^<details[^>]*>\s*<summary class="rs-disclosure__summary"><strong>Release<\/strong><\/summary>\s*<p>Body<\/p>\s*<\/details>$/,
+  )
+
+  const bare = renderMarkup(Disclosure, { children: snippet('<p>Body</p>') })
+  assert.doesNotMatch(bare, /<summary/)
+})
+
+test('Disclosure has no as, summary string or open prop of its own', () => {
+  const source = loadComponentSource('Disclosure')
+  assert.doesNotMatch(source, /svelte:element|\bas\?:|\$bindable|ontoggle|\$effect/)
+  assert.doesNotMatch(source, /summary\?: string|open\?:/)
 })
 
 test('keyboard activation toggles a summary and leaves the native behaviour intact', async () => {
   const { window, flushSync, details } = await mountFixture(
-    `<Disclosure summary="Keyboard">body</Disclosure>`,
+    `<Disclosure>{#snippet summary()}Keyboard{/snippet}<p>body</p></Disclosure>`,
   )
   const element = details()[0]
 
@@ -2061,198 +1984,42 @@ test('keyboard activation toggles a summary and leaves the native behaviour inta
   }
 })
 
-test('single-open mode closes the sibling that was open', async () => {
-  const { window, flushSync, details } = await mountFixture(`<Accordion mode="single">
-    <Disclosure summary="A">a</Disclosure>
-    <Disclosure summary="B">b</Disclosure>
-    <Disclosure summary="C">c</Disclosure>
-  </Accordion>`)
-
-  const [first, second, third] = details()
-  activateSummary(window, first, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true, false, false],
-  )
-
-  activateSummary(window, second, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, true, false],
-    'opening a sibling must close the previously open disclosure',
-  )
-
-  activateSummary(window, third, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, false, true],
-  )
-
-  activateSummary(window, third, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, false, false],
-    'closing the open disclosure must leave every sibling closed',
-  )
-})
-
-test('multiple mode keeps siblings open independently', async () => {
-  const { window, flushSync, details } = await mountFixture(`<Accordion>
-    <Disclosure summary="A">a</Disclosure>
-    <Disclosure summary="B">b</Disclosure>
-  </Accordion>`)
-
-  const [first, second] = details()
-  activateSummary(window, first, flushSync)
-  activateSummary(window, second, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true, true],
-  )
-
-  activateSummary(window, first, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, true],
-  )
-})
-
-test('Accordion renders rs-accordion and marks single mode, and spreads attrs', async () => {
-  const Accordion = await loadComponent('Accordion')
-  const multiple = renderMarkup(Accordion, { 'data-testid': 'faq', children: snippet('<p>x</p>') })
-  const multipleTag = openingTag(multiple, 'div')
-  assert.ok(classList(multiple, 'div').includes('rs-accordion'))
-  assert.match(multipleTag, /data-testid="faq"/)
-  assert.ok(
-    !multiple.includes('rs-accordion--single'),
-    'multiple mode must not render the single modifier',
-  )
-
-  const single = renderMarkup(Accordion, { mode: 'single' })
-  assert.deepEqual(classList(single, 'div'), ['rs-accordion', 'rs-accordion--single'])
-})
-
-test('two initially-open items in single mode settle to one open disclosure', async () => {
-  const { details } = await mountFixture(`<Accordion mode="single">
-    <Disclosure summary="A" open>a</Disclosure>
-    <Disclosure summary="B" open>b</Disclosure>
-    <Disclosure summary="C">c</Disclosure>
-  </Accordion>`)
-
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, true, false],
-    'the last registered open disclosure wins',
-  )
-})
-
-test('mode can change at runtime and a second single-mode accordion stays isolated', async () => {
+test('the browser owns the open state: a re-render does not reopen a closed disclosure', async () => {
   const { window, flushSync, details, instance } = await mountFixture(
-    `<Accordion {mode}>
-    <Disclosure summary="A">a</Disclosure>
-    <Disclosure summary="B">b</Disclosure>
-  </Accordion>
-  <Accordion mode="single">
-    <Disclosure summary="X">x</Disclosure>
-    <Disclosure summary="Y">y</Disclosure>
-  </Accordion>`,
-    `let mode = $state('multiple')
-  export const setMode = (value: 'multiple' | 'single') => { mode = value }`,
+    `<Disclosure open class={extra}>{#snippet summary()}State{/snippet}<p>body</p></Disclosure>`,
+    `let extra = $state('a')
+  export const setExtra = (value: string) => { extra = value }`,
   )
+  const element = details()[0]
+  assert.equal(element.open, true)
 
-  const [first, second, x, y] = details()
-  activateSummary(window, first, flushSync)
-  activateSummary(window, second, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true, true, false, false],
-  )
+  activateSummary(window, element, flushSync)
+  assert.equal(element.open, false)
 
-  activateSummary(window, x, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true, true, true, false],
-    'a separate accordion must not close disclosures in another accordion',
-  )
-
-  instance.setMode('single')
+  instance.setExtra('b')
   flushSync()
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, true, true, false],
-    'switching to single mode must collapse the first accordion to its most recent panel and leave the other alone',
-  )
-
-  activateSummary(window, y, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [false, true, false, true],
-    'the two accordions must stay isolated from each other',
-  )
+  assert.ok(element.classList.contains('b'), 'the re-render must have happened')
+  assert.equal(element.open, false)
 })
 
-test('an item removed from a single-open accordion stops receiving sibling updates', async () => {
-  const { window, flushSync, details, instance } = await mountFixture(
-    `<Accordion mode="single">
-    {#if showA}<Disclosure summary="A">a</Disclosure>{/if}
-    <Disclosure summary="B">b</Disclosure>
-  </Accordion>`,
-    `let showA = $state(true)
-  export const setShowA = (value: boolean) => { showA = value }`,
-  )
-
-  activateSummary(window, details()[0], flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true, false],
-  )
-
-  instance.setShowA(false)
-  flushSync()
-  assert.equal(details().length, 1, 'the removed item must leave the DOM')
-
-  const remaining = details()[0]
-  assert.equal(remaining.open, false, 'the surviving item must stay closed')
-  activateSummary(window, remaining, flushSync)
-  assert.deepEqual(
-    details().map((element) => element.open),
-    [true],
-  )
+test('Disclosure style block is identical to Disclosure.astro inside :global', () => {
+  assertPortsAstroStyle('Disclosure')
 })
 
-test('Disclosure and Accordion styles compile through the shared barrel with the expected selectors', async () => {
-  const disclosure = await compileStyleBlock(styleBlockOf('Disclosure'))
+test('Disclosure styles compile through the shared barrel with the open and panel selectors', async () => {
+  const css = await compileStyleBlock(styleBlockOf('Disclosure'))
   for (const selector of [
     '.rs-disclosure',
+    '.rs-disclosure:open',
+    '.rs-disclosure::details-content',
     '.rs-disclosure__summary',
-    '.rs-disclosure__label',
-    '.rs-disclosure__indicator',
-    '.rs-disclosure__panel',
-    '.rs-disclosure[open]',
+    '.rs-disclosure__summary::after',
+    '.rs-disclosure__description',
   ]) {
-    assert.ok(disclosure.includes(selector), `compiled Disclosure CSS must contain ${selector}`)
+    assert.ok(css.includes(selector), `compiled Disclosure CSS must contain ${selector}`)
   }
-  assert.match(
-    disclosure,
-    /@container\s*\(min-width:\s*500px\)/,
-    'Disclosure type scale must restate at the sm container query',
-  )
-  assert.match(
-    disclosure,
-    /@media\s*\(prefers-reduced-motion:\s*reduce\)/,
-    'Disclosure must respect reduced motion',
-  )
-  assert.match(
-    disclosure,
-    /@media \(prefers-reduced-motion: reduce\) \{\s*:global \.rs-disclosure \.rs-disclosure__indicator,\s*:global \.rs-disclosure \.rs-disclosure__panel \{\s*transition: none;/,
-    'reduced motion must drop the indicator and panel transitions',
-  )
-  assert.ok(!/@keyframes/.test(disclosure), 'Disclosure must not depend on keyframes animations')
-
-  const accordion = await compileStyleBlock(styleBlockOf('Accordion'))
-  for (const selector of ['.rs-accordion', '.rs-accordion--single']) {
-    assert.ok(accordion.includes(selector), `compiled Accordion CSS must contain ${selector}`)
-  }
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+  assert.doesNotMatch(css, /\[open\]|@container/)
 })
 
 test('the README Astro-original column matches what is actually on disk', () => {

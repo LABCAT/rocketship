@@ -21,7 +21,6 @@ const installedScope = join(consumerRoot, 'node_modules', '@labcat2020')
 const renderCache = join(packageRoot, 'node_modules', '.cache', 'rocketship-consumer-tests')
 
 const componentSubpaths = [
-  'Accordion',
   'Alert',
   'Button',
   'Card',
@@ -189,6 +188,7 @@ test('each published component compiles and server-renders its BEM block class',
     Card: 'rs-card',
     Checkbox: 'rs-checkbox',
     Container: 'rs-container',
+    Disclosure: 'rs-disclosure',
     Fieldset: 'rs-fieldset',
     FileInput: 'rs-file-input',
     Grid: 'rs-grid',

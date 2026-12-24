@@ -23,7 +23,6 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Textarea`   | `@labcat2020/rocketship-svelte/components/Textarea`   | `Textarea.astro`   |
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
-| `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -154,6 +153,32 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
   <li>Run the smoke tests.</li>
 </Stack>
 ```
+
+### `Disclosure`
+
+`Disclosure` is always the browser's own `<details>` element, so it opens and closes with a keyboard and screen readers without a script. `open` and `name` are native attributes that pass straight through, and the browser owns the open state from then on. The `summary` snippet renders as `<summary class="rs-disclosure__summary">`, first; leave it out and the browser shows its own label. Write body text as `<p class="rs-disclosure__description">`.
+
+```svelte
+<script lang="ts">
+  import Disclosure from '@labcat2020/rocketship-svelte/components/Disclosure'
+  import Stack from '@labcat2020/rocketship-svelte/components/Stack'
+</script>
+
+<Stack gap="small">
+  <Disclosure name="plans" open>
+    {#snippet summary()}Which plan fits a small team?{/snippet}
+    <p class="rs-disclosure__description">Starter covers five seats.</p>
+  </Disclosure>
+  <Disclosure name="plans">
+    {#snippet summary()}Can I change plans later?{/snippet}
+    <p class="rs-disclosure__description">Yes. Upgrades apply immediately.</p>
+  </Disclosure>
+</Stack>
+```
+
+There is no Accordion component: Disclosures that share a `name` keep one open at a time.
+
+**Breaking changes** from the earlier Svelte-first version: the `Accordion` component and its export are gone (share a `name` instead), as are the `as` prop, the `summary` string and `summarySlot` snippet (use the `summary` snippet), `bind:open` (`open` is a plain attribute; listen with `ontoggle`), and the `rs-disclosure__label`, `rs-disclosure__indicator`, `rs-disclosure__panel` and `rs-accordion` classes. The `DisclosureTag`, `AccordionMode`, `AccordionTag`, `AccordionItem` and `AccordionContext` types are removed; `DisclosureProps` is new.
 
 ### `Select`
 

@@ -13,22 +13,13 @@ All of `.agents/rules/` applies: `rocketship-svelte.mdc`, `rocketship-component-
 
 ## 2. Pick the path
 
-- **Port**: the component exists in `packages/base/src/components/` and is reviewed: Alert, Stack, Field, Label, Fieldset, Input, Textarea, Select, Checkbox, Radio, Table, Scroll. Copy it. Also read its section in `.agents/skills/rocketship-component/references/patterns.md`.
+- **Port**: its file exists in `packages/base/src/components/` on `main`. Copy it. Also read its section in `.agents/skills/rocketship-component/references/patterns.md`, if it has one.
 - **Svelte-first**: no Astro original on `main`. Build from the rules and the closest reference in the Astro skill's table. Say in the PR that it is provisional: Astro wins.
 - Never copy from an open Astro PR. If one exists for your component, put its number in your PR.
 
 ## 3. Check the Svelte status
 
-| Svelte file                                                                              | Status                                                                                      |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Alert.svelte`                                                                           | Current, except its `Props` type: a fixed `div` root uses `HTMLAttributes<HTMLDivElement>`. |
-| `Stack.svelte`                                                                           | Current.                                                                                    |
-| `Fieldset.svelte`                                                                        | Current. Ported from `Fieldset.astro`.                                                      |
-| `Field`, `Label`, `Input`, `Textarea`, `Select`, `Table`                                 | Pre-review. Port again from Astro.                                                          |
-| `Checkbox`, `Radio`, `Scroll`                                                            | Not ported yet.                                                                             |
-| `Accordion`, `Button`, `Card`, `Container`, `Disclosure`, `Figure`, `Grid`, `Typography` | Pre-review. Never copy.                                                                     |
-
-- Before Checkbox or Radio: port Field's `inline`, Label's `--rs-label-offset` and Fieldset's `__hint` / `__error`.
+- If the Svelte file exists, diff its style block against the Astro one (ignore the `:global` wrapper and the `@use` path). If they differ, port it again.
 - Port Table together with Scroll.
 
 ## 4. Translate
@@ -62,7 +53,12 @@ Selectors, declarations and their order stay exactly the same. Skeleton: [compon
 
 ## 6. Stories
 
-`apps/svelte/src/stories/<Name>.stories.ts` and `apps/svelte/src/stories/components/<Name>Default.svelte`. Mirror the Astro stories: same title, same examples.
+Follow the Astro stories file for file, docs pages included (`rocketship-stories.mdc` → Docs pages): same titles, same aspects, same examples.
+
+- Each Astro `<Name>.stories.tsx` or `<Name>.<aspect>.stories.tsx` in `apps/astro/src/stories/` becomes a `.stories.ts` in `apps/svelte/src/stories/`.
+- Each `.astro` file it needs in `apps/astro/src/stories/components/` becomes a `.svelte` one in `apps/svelte/src/stories/components/`.
+- `<Name>Default.svelte` is the docs page and `<Name>DefaultExample.svelte` its example.
+- The API tables describe the Svelte API (snippets, not slots).
 
 ## 7. Update the tests
 

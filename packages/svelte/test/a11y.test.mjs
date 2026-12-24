@@ -112,6 +112,9 @@ const storyFixtures = [
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
   { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
+  { label: 'GridDefault', file: 'GridDefault.svelte' },
+  { label: 'GridThree', file: 'GridThree.svelte' },
+  { label: 'GridFour', file: 'GridFour.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -150,6 +153,7 @@ test('the story examples render without axe violations', async () => {
     'Fieldset',
     'Figure',
     'FileInput',
+    'Grid',
     'Input',
     'Label',
     'Popover',
@@ -172,6 +176,7 @@ test('the story examples render without axe violations', async () => {
     'ScrollDefaultExample',
     'TableDefaultExample',
     'PopoverDefaultExample',
+    'GridDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

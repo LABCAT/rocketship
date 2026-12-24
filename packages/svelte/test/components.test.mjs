@@ -802,13 +802,29 @@ test('Grid as renders a list while keeping the block class and spreads native at
   }
 })
 
+test('Grid gives a list root role="list", which a passed role overrides', async () => {
+  const Grid = await loadComponent('Grid')
+
+  assert.doesNotMatch(openingTag(renderMarkup(Grid), 'div'), /\srole=/)
+  for (const tag of ['ul', 'ol']) {
+    assert.match(openingTag(renderMarkup(Grid, { as: tag }), tag), /\srole="list"/)
+  }
+  assert.match(openingTag(renderMarkup(Grid, { as: 'ul', role: 'menu' }), 'ul'), /\srole="menu"/)
+})
+
 test('Grid styles compile through the shared barrel and keep every Astro selector', async () => {
+  assert.match(styleBlockOf('Grid'), /#\{rs-token\(space-4\)\}/, 'the token is not hand-written')
   const css = await compileStyleBlock(styleBlockOf('Grid'))
 
   for (const selector of ['.rs-grid', '.rs-grid--3-cols', '.rs-grid--4-cols']) {
     assert.ok(css.includes(selector), `compiled Grid CSS must contain ${selector}`)
   }
 
+  assert.match(
+    css,
+    /gap:\s*var\(--rs-grid-gap,\s*var\(--rs-space-4,\s*16px\)\)/,
+    'the gap hook falls back to the space-4 token',
+  )
   assert.match(
     css,
     /@container\s*\(min-width:\s*500px\)/,

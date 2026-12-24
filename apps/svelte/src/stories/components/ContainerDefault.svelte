@@ -63,6 +63,7 @@
 
     <Typography as="article">
       <h2 id="usage-heading">Usage</h2>
+      <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <pre tabindex="0" role="region" aria-labelledby="usage-heading"><code>{usageCode}</code></pre>
     </Typography>

@@ -2355,6 +2355,84 @@ test('Popover styles match the Astro rule block', async () => {
   assert.match(css, /position-anchor:\s*auto/)
 })
 
+test('Dialog is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Dialog'], './src/components/Dialog.svelte')
+  assert.equal(basePkg.exports['./components/Dialog'], './src/components/Dialog.astro')
+  assert.match(barrel, /export \{ default as Dialog \} from '\.\/components\/Dialog\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Dialog\.svelte'/)
+  assert.match(loadComponentSource('Dialog'), /export type DialogProps = \{/)
+})
+
+test('Dialog renders a closed dialog with no role around its children', async () => {
+  const Dialog = await loadComponent('Dialog')
+  const markup = renderMarkup(Dialog, {
+    children: snippet('<h2 class="rs-dialog__title">Delete Apollo?</h2>'),
+  })
+  const tag = openingTag(markup, 'dialog')
+
+  assert.doesNotMatch(tag, /role=/, 'alertdialog is opt-in')
+  assert.doesNotMatch(tag, /\sopen\b/, 'closed until a button opens it')
+  assert.deepEqual(classList(markup, 'dialog'), ['rs-dialog'])
+  assert.match(
+    visible(markup),
+    /^<dialog [^>]*><h2 class="rs-dialog__title">Delete Apollo\?<\/h2><\/dialog>$/,
+    'the content sits directly in the root, with no wrapper',
+  )
+})
+
+test('Dialog spreads the role, native attributes and a consumer class onto the dialog', async () => {
+  const Dialog = await loadComponent('Dialog')
+  const markup = renderMarkup(Dialog, {
+    role: 'alertdialog',
+    id: 'delete-project',
+    closedby: 'any',
+    'aria-labelledby': 'delete-project-title',
+    class: 'consumer-class',
+  })
+  const tag = openingTag(markup, 'dialog')
+
+  assert.match(tag, /role="alertdialog"/)
+  assert.match(tag, /id="delete-project"/)
+  assert.match(tag, /closedby="any"/)
+  assert.match(tag, /aria-labelledby="delete-project-title"/)
+  assert.deepEqual(classList(markup, 'dialog'), ['rs-dialog', 'consumer-class'])
+})
+
+test('Dialog ships no script of its own: no state, effects or event handlers', () => {
+  const source = loadComponentSource('Dialog')
+
+  assert.doesNotMatch(source, /\$state|\$effect|\$bindable|onMount|addEventListener|\bon[a-z]+=/)
+})
+
+test('Dialog styles match the Astro rule block', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Dialog.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Dialog')), rules(astroBlock))
+
+  const css = await compileStyleBlock(styleBlockOf('Dialog'))
+  assert.match(css, /\.rs-dialog:modal\s*\{\s*display:\s*flex/, 'flex only while modal')
+  assert.match(css, /\.rs-dialog::backdrop/)
+  assert.match(css, /prefers-reduced-motion: reduce/)
+})
+
 test('the README Astro-original column matches what is actually on disk', () => {
   const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8')
   const astroDir = join(repoRoot, 'packages', 'base', 'src', 'components')

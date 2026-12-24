@@ -3,26 +3,22 @@ import '@labcat2020/rocketship/styles'
 export default {
   parameters: {
     layout: 'fullscreen',
-    // Same order as apps/astro/.storybook/preview.ts (decision 147), so both hosts read the
-    // same way. Groups the Svelte host has no stories for are simply unused, and its own
-    // Svelte/GettingStarted docs group sorts last by default.
+    // Copies the order of apps/astro/.storybook/preview.ts (decision 147), listing only the groups
+    // this host has. Radio Group is Svelte-only and follows Radio. Names match display names.
+    // The Svelte/GettingStarted docs group is unlisted, so it sorts last.
     options: {
       storySort: {
         method: 'configure',
         includeNames: true,
         order: [
-          'Foundations',
-          ['Colors', 'Spacing', 'BordersAndRadius', 'Shadows'],
           'Base',
           [
             'Container',
             ['Default', 'Sizes'],
             'Grid',
-            ['Default', 'ThreeColumns', 'FourColumns'],
+            ['Default', 'Three Columns', 'Four Columns'],
             'Stack',
             ['Default', 'Gaps'],
-            'Scroll',
-            ['Horizontal', 'Vertical'],
             'Typography',
             ['Default', 'Prose'],
             'Button',
@@ -30,15 +26,17 @@ export default {
           ],
           'Forms',
           [
+            'Label',
+            ['Default', 'Required and optional'],
             'Field',
             'Fieldset',
-            'Label',
             'Input',
             'Textarea',
             'Select',
             'Checkbox',
-            ['States', 'Set'],
+            ['Default', 'Set'],
             'Radio',
+            'Radio Group',
             'File Input',
             'Range Input',
           ],
@@ -52,9 +50,6 @@ export default {
             'Alert',
             'Disclosure',
             ['Default', 'Accordion'],
-            'Dialog',
-            'Popover',
-            'Tooltip',
           ],
         ],
       },

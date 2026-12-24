@@ -184,8 +184,8 @@ test('the Checkbox and Radio stories mirror the Astro States and Set stories', (
   const expected = {
     Checkbox: { files: ['Checkbox.set.stories.ts', 'Checkbox.stories.ts'], group: 'Forms' },
     Radio: { files: ['Radio.stories.ts'], group: 'Forms' },
-    // RadioGroup has no Astro original, so it is not a Forms/ story (decision 147).
-    RadioGroup: { files: ['RadioGroup.stories.ts'], group: 'Components' },
+    // RadioGroup is Svelte-only; its display name is spaced, like File Input.
+    RadioGroup: { files: ['RadioGroup.stories.ts'], group: 'Forms', name: 'Radio Group' },
   }
 
   for (const [component, expectation] of Object.entries(expected)) {
@@ -202,8 +202,8 @@ test('the Checkbox and Radio stories mirror the Astro States and Set stories', (
       const story = read(join(storiesDir, file))
       assert.match(
         story,
-        new RegExp(`title:\\s*'${expectation.group}/${component}'`),
-        `${file} uses the Astro title`,
+        new RegExp(`title:\\s*'${expectation.group}/${expectation.name ?? component}'`),
+        `${file} uses the expected title`,
       )
       assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
     }
@@ -692,6 +692,7 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     'Radio.stories.ts': 'Forms/Radio',
     'FileInput.stories.ts': 'Forms/File Input',
     'RangeInput.stories.ts': 'Forms/Range Input',
+    'RadioGroup.stories.ts': 'Forms/Radio Group',
   }
 
   for (const [file, title] of Object.entries(expected)) {
@@ -708,20 +709,54 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     .sort()
   assert.deepEqual(forms, Object.keys(expected).sort(), 'Forms/ holds the form controls only')
 
-  // RadioGroup is Svelte-only: no Astro original, so decision 147 leaves it in Components/.
-  assert.match(
-    read(join(storiesDir, 'RadioGroup.stories.ts')),
-    /title:\s*'Components\/RadioGroup'/,
-    'RadioGroup stays in Components/, as it has no Astro original',
-  )
 })
 
-test('the Svelte host sorts stories in the Astro order', () => {
+/** The top-level group names of a sort order, without their nested lists. */
+const groupNames = (order) => order.filter((entry) => typeof entry === 'string')
+
+/** The component names listed under a group, without their nested story lists. */
+const componentNames = (order, group) => groupNames(order[order.indexOf(group) + 1] ?? [])
+
+/** The entries of `list` that `other` also has, in the order `list` gives them. */
+const shared = (list, other) => list.filter((entry) => other.includes(entry))
+
+// The wrappers lead Forms/. Astro's own order for these three is not compared.
+const wrappers = ['Label', 'Field', 'Fieldset']
+
+test('the Svelte host sorts its groups and shared components as the Astro host does', () => {
+  const svelte = readSortOrder(sveltePreview)
+  const astro = readSortOrder(astroPreview)
+
+  assert.deepEqual(groupNames(svelte), ['Base', 'Forms', 'Components'])
   assert.deepEqual(
-    readSortOrder(sveltePreview),
-    readSortOrder(astroPreview),
-    'the Svelte sort order is the Astro one (decision 147)',
+    shared(groupNames(svelte), groupNames(astro)),
+    shared(groupNames(astro), groupNames(svelte)),
+    'the groups sort in the Astro order (decision 147)',
   )
+
+  for (const group of groupNames(svelte)) {
+    const ours = componentNames(svelte, group).filter((name) => !wrappers.includes(name))
+    const theirs = componentNames(astro, group)
+    assert.deepEqual(
+      shared(ours, theirs),
+      shared(theirs, ours),
+      `${group}/ components sort in the Astro order`,
+    )
+  }
+})
+
+test('the Svelte Forms/ order is the wrappers, then the controls with Radio Group after Radio', () => {
+  assert.deepEqual(componentNames(readSortOrder(sveltePreview), 'Forms'), [
+    ...wrappers,
+    'Input',
+    'Textarea',
+    'Select',
+    'Checkbox',
+    'Radio',
+    'Radio Group',
+    'File Input',
+    'Range Input',
+  ])
 })
 
 test('the Stack stories share the Base/Stack title with one story per gap aspect', () => {

@@ -354,11 +354,7 @@ const chooseOption = (window, element, next) => {
   element.dispatchEvent(new window.Event('change', { bubbles: true }))
 }
 
-const containerModifiers = [
-  'rs-container--full-width',
-  'rs-container--wide',
-  'rs-container--content',
-]
+const containerModifiers = ['rs-container--full', 'rs-container--wide', 'rs-container--content']
 
 test('packages/svelte exports the Alert, Button, Card, Container, Grid, Stack and Typography subpaths like the Astro package', () => {
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
@@ -419,7 +415,7 @@ test('Container renders .rs-container and only the modifier for each size', asyn
   const cases = [
     { label: 'default (no prop)', props: {}, expected: [] },
     { label: 'default', props: { size: 'default' }, expected: [] },
-    { label: 'full', props: { size: 'full' }, expected: ['rs-container--full-width'] },
+    { label: 'full', props: { size: 'full' }, expected: ['rs-container--full'] },
     { label: 'wide', props: { size: 'wide' }, expected: ['rs-container--wide'] },
     { label: 'content', props: { size: 'content' }, expected: ['rs-container--content'] },
   ]
@@ -453,6 +449,19 @@ test('Container padded is independent of size and never implies a width modifier
 
   const unpaddedClasses = classList(renderMarkup(Container, { size: 'content' }))
   assert.ok(!unpaddedClasses.includes('rs-container--padded'))
+})
+
+test('Container flush adds only its own modifier, alongside padded and size', async () => {
+  const Container = await loadComponent('Container')
+
+  assert.deepEqual(classList(renderMarkup(Container, { flush: true })), [
+    'rs-container',
+    'rs-container--flush',
+  ])
+  assert.deepEqual(
+    classList(renderMarkup(Container, { size: 'full', padded: true, flush: true })),
+    ['rs-container', 'rs-container--full', 'rs-container--padded', 'rs-container--flush'],
+  )
 })
 
 test('Container as renders the requested tag while keeping the block class', async () => {
@@ -555,9 +564,9 @@ test('Container styles compile through the shared barrel and keep every Astro se
     '.rs-container',
     '.rs-container--content',
     '.rs-container--wide',
-    '.rs-container--full-width',
+    '.rs-container--full',
     '.rs-container--padded',
-    '.rs-container--no-gutters',
+    '.rs-container--flush',
   ]) {
     assert.ok(css.includes(selector), `compiled Container CSS must contain ${selector}`)
   }
@@ -566,6 +575,22 @@ test('Container styles compile through the shared barrel and keep every Astro se
     css,
     /@media\s*\(min-width:\s*992px\)/,
     'the content modifier keeps the lg breakpoint from media-breakpoint-up',
+  )
+  assert.doesNotMatch(css, /container-name/, 'Container is an unnamed container')
+  assert.match(
+    css,
+    /--rs-container-width:\s*var\(--rs-container-width-default,\s*1000px\)/,
+    'the default width is read through its token',
+  )
+  assert.match(
+    css,
+    /\.rs-container--padded\s*\{\s*--rs-container-inset-block:/,
+    'padded reassigns the block inset, so the safe area and one-side overrides still apply',
+  )
+  assert.match(
+    css,
+    /\.rs-container--flush\s*\{\s*--rs-container-inset-inline:\s*0px;?\s*\}/,
+    'flush reassigns the inline inset, so the side safe areas still apply',
   )
 })
 

@@ -60,7 +60,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 
 | Component    | Props                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `class`             |
+| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `flush`, `class`    |
 | `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
 | `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
 | `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
@@ -78,6 +78,16 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `RadioGroup` | `group` (`bind:group`), `name`, `legend` snippet, `children` snippet, `aria-invalid` (marks every radio), `class`                                   |
 | `FileInput`  | `files` (`bind:files`), `aria-invalid` (derives `rs-file-input--invalid`), `class`                                                                  |
 | `RangeInput` | `value` (`bind:value`), `aria-invalid` (derives `rs-range-input--invalid`), `class`                                                                 |
+
+### `Container`
+
+`Container` stops content getting too wide, centres it, and adds space on each side. `size` sets the widest the content gets: `default` (1000px), `content` (600px, 800px from 992px), `wide` (1200px) or `full`. `padded` adds space above and below, and `flush` removes the space on each side while staying clear of the device safe areas. The classes are `rs-container--<size>`, `rs-container--padded` and `rs-container--flush`.
+
+The hooks are `--rs-container-gutter`, `--rs-container-padding-block`, `--rs-container-padding-block-start` and `--rs-container-padding-block-end`.
+
+```svelte
+<Container size="content" padded>…</Container>
+```
 
 ### `Typography` `html` prop
 

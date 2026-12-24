@@ -97,6 +97,8 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ContainerDefault', file: 'ContainerDefault.svelte' },
+  { label: 'ContainerSizes', file: 'ContainerSizes.svelte' },
 ]
 
 const runAxe = (target) =>

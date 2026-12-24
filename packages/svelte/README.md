@@ -23,6 +23,7 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
+| `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -67,6 +68,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Button`     | `as` (`button`, `a`), `href`, `variant` (`primary`, `secondary`, `ghost`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`         |
 | `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
 | `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                     |
+| `Popover`    | `children` snippet, `class`                                                                                                                         |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
@@ -138,6 +140,18 @@ Both controls also work standalone. `invalid` raises `aria-invalid` and applies 
   <li>Deploy the preview.</li>
   <li>Run the smoke tests.</li>
 </Stack>
+```
+
+### `Popover`
+
+`Popover` is a `<div popover="auto">` with the `.rs-popover` block and no role. It ships no JavaScript: a button with `popovertarget` set to its `id` opens and closes it, and the Escape key or a click outside closes it. Write the content yourself with `rs-popover__title` and `rs-popover__description`. Pass `popover="manual"` so only its button closes it. In browsers with CSS anchor positioning the panel sits under its button; elsewhere it shows in the middle of the screen.
+
+```svelte
+<Button popovertarget="build-482">Build 482</Button>
+<Popover id="build-482">
+  <h2 class="rs-popover__title">Build 482 passed</h2>
+  <p class="rs-popover__description">Finished in 3 minutes on main.</p>
+</Popover>
 ```
 
 ### `Select`

@@ -565,6 +565,34 @@ test('the Fieldset story mirrors the Astro story: one Default example per decisi
   }
 })
 
+test('the Popover story is one Default docs page over a closed, script-free example', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Popover.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Popover.stories.ts'])
+
+  const story = read(join(storiesDir, 'Popover.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Popover'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Popover story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+
+  const example = read(join(storiesDir, 'components', 'PopoverDefaultExample.svelte'))
+  assert.match(example, /<Button variant="secondary" popovertarget="build-482">Build 482<\/Button>/)
+  assert.match(example, /<Popover id="build-482">/, 'the trigger points at the popover')
+  assert.match(example, /<h2 class="rs-popover__title">Build 482 passed<\/h2>/)
+  assert.match(example, /<p class="rs-popover__description">/)
+  assert.doesNotMatch(example, /\$state|\bon[a-z]+=|showPopover/, 'no script opens it')
+
+  const page = read(join(storiesDir, 'components', 'PopoverDefault.svelte'))
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './PopoverDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<PopoverDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
 test('the Alert and Stack stories mirror the Astro story structure', () => {
   const alert = read(join(storiesDir, 'components', 'AlertVariants.svelte'))
   const stackDefault = read(join(storiesDir, 'components', 'StackDefault.svelte'))

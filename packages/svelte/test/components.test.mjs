@@ -2230,6 +2230,83 @@ test('Disclosure and Accordion styles compile through the shared barrel with the
   }
 })
 
+test('Popover is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Popover'], './src/components/Popover.svelte')
+  assert.equal(basePkg.exports['./components/Popover'], './src/components/Popover.astro')
+  assert.match(barrel, /export \{ default as Popover \} from '\.\/components\/Popover\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Popover\.svelte'/)
+  assert.match(loadComponentSource('Popover'), /export type PopoverProps = \{/)
+})
+
+test('Popover renders an auto popover div with no role around its children', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    children: snippet('<h2 class="rs-popover__title">Build 482 passed</h2>'),
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="auto"/)
+  assert.doesNotMatch(tag, /role=/, 'a popover is not a dialog')
+  assert.deepEqual(classList(markup), ['rs-popover'])
+  assert.match(
+    visible(markup),
+    /^<div [^>]*><h2 class="rs-popover__title">Build 482 passed<\/h2><\/div>$/,
+    'the content sits directly in the root, with no wrapper',
+  )
+})
+
+test('Popover lets a consumer override popover, and spreads attributes and a class', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    popover: 'manual',
+    id: 'build-482',
+    role: 'group',
+    class: 'consumer-class',
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="manual"/)
+  assert.doesNotMatch(tag, /popover="auto"/)
+  assert.match(tag, /id="build-482"/)
+  assert.match(tag, /role="group"/)
+  assert.deepEqual(classList(markup), ['rs-popover', 'consumer-class'])
+})
+
+test('Popover ships no script of its own: no state, effects or event handlers', () => {
+  const source = loadComponentSource('Popover')
+
+  assert.doesNotMatch(source, /\$state|\$effect|\$bindable|onMount|addEventListener|\bon[a-z]+=/)
+})
+
+test('Popover styles match the Astro rule block', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Popover.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Popover')), rules(astroBlock))
+
+  const css = await compileStyleBlock(styleBlockOf('Popover'))
+  assert.match(css, /\.rs-popover:popover-open\s*\{\s*display:\s*flex/, 'flex only while open')
+  assert.match(css, /@supports \(position-area: block-end\)/, 'anchoring is progressive')
+  assert.match(css, /position-anchor:\s*auto/)
+})
+
 test('the README Astro-original column matches what is actually on disk', () => {
   const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8')
   const astroDir = join(repoRoot, 'packages', 'base', 'src', 'components')

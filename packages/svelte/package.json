@@ -1,6 +1,6 @@
 {
   "name": "@labcat2020/rocketship-svelte",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "type": "module",
   "description": "Rocketship Svelte port — Svelte 5 components that reuse the Rocketship design system (tokens, mixins, base resets)",
@@ -12,10 +12,10 @@
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./src/index.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
@@ -45,6 +45,7 @@
   },
   "files": [
     "dist",
+    "src/index.ts",
     "src/components",
     "README.md"
   ],

@@ -28,7 +28,9 @@
   @use '@labcat2020/rocketship/styles/mixins' as *;
 
   :global {
-    .rs-typography {
+    /// Prose is the one exception to single-class selectors: Markdown has no classes, so these
+    /// rules style tags. `:where()` keeps them at tag weight, so any class inside the prose wins.
+    :where(.rs-typography) {
       h1 {
         @include typography-h1;
       }

@@ -26,7 +26,12 @@
   )
 </script>
 
-<svelte:element this={as} {...attrs} class={classes}>
+<svelte:element
+  this={as}
+  role={as === 'div' ? undefined : 'list'}
+  {...attrs}
+  class={classes}
+>
   {@render children?.()}
 </svelte:element>
 
@@ -36,7 +41,7 @@
   :global {
     .rs-grid {
       display: grid;
-      gap: var(--rs-grid-gap, var(--rs-space-4, 16px));
+      gap: var(--rs-grid-gap, #{rs-token(space-4)});
       grid-template-columns: minmax(0, 1fr);
       list-style: none;
       margin: 0;

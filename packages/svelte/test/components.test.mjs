@@ -604,9 +604,18 @@ test('Container styles compile through the shared barrel and keep every Astro se
 test('Typography styles compile through the shared barrel and keep the Astro element rules', async () => {
   const css = await compileStyleBlock(styleBlockOf('Typography'))
 
-  for (const selector of ['.rs-typography', '.rs-typography h1', '.rs-typography a']) {
+  for (const selector of [':where(.rs-typography) h1', ':where(.rs-typography) a']) {
     assert.ok(css.includes(selector), `compiled Typography CSS must contain ${selector}`)
   }
+  assert.doesNotMatch(
+    css,
+    /(^|[\s,}])\.rs-typography\b/,
+    'every tag rule is scoped at tag weight, so a class inside the prose wins',
+  )
+})
+
+test('Typography style block is identical to Typography.astro inside :global', () => {
+  assertPortsAstroStyle('Typography')
 })
 
 test('Button renders .rs-button with a modifier only for a non-default variant or size', async () => {
@@ -834,13 +843,29 @@ test('Grid as renders a list while keeping the block class and spreads native at
   }
 })
 
+test('Grid gives a list root role="list", which a passed role overrides', async () => {
+  const Grid = await loadComponent('Grid')
+
+  assert.doesNotMatch(openingTag(renderMarkup(Grid), 'div'), /\srole=/)
+  for (const tag of ['ul', 'ol']) {
+    assert.match(openingTag(renderMarkup(Grid, { as: tag }), tag), /\srole="list"/)
+  }
+  assert.match(openingTag(renderMarkup(Grid, { as: 'ul', role: 'menu' }), 'ul'), /\srole="menu"/)
+})
+
 test('Grid styles compile through the shared barrel and keep every Astro selector', async () => {
+  assert.match(styleBlockOf('Grid'), /#\{rs-token\(space-4\)\}/, 'the token is not hand-written')
   const css = await compileStyleBlock(styleBlockOf('Grid'))
 
   for (const selector of ['.rs-grid', '.rs-grid--3-cols', '.rs-grid--4-cols']) {
     assert.ok(css.includes(selector), `compiled Grid CSS must contain ${selector}`)
   }
 
+  assert.match(
+    css,
+    /gap:\s*var\(--rs-grid-gap,\s*var\(--rs-space-4,\s*16px\)\)/,
+    'the gap hook falls back to the space-4 token',
+  )
   assert.match(
     css,
     /@container\s*\(min-width:\s*500px\)/,
@@ -2285,6 +2310,161 @@ test('Disclosure and Accordion styles compile through the shared barrel with the
   for (const selector of ['.rs-accordion', '.rs-accordion--single']) {
     assert.ok(accordion.includes(selector), `compiled Accordion CSS must contain ${selector}`)
   }
+})
+
+test('Popover is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Popover'], './src/components/Popover.svelte')
+  assert.equal(basePkg.exports['./components/Popover'], './src/components/Popover.astro')
+  assert.match(barrel, /export \{ default as Popover \} from '\.\/components\/Popover\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Popover\.svelte'/)
+  assert.match(loadComponentSource('Popover'), /export type PopoverProps = \{/)
+})
+
+test('Popover renders an auto popover div with no role around its children', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    children: snippet('<h2 class="rs-popover__title">Build 482 passed</h2>'),
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="auto"/)
+  assert.doesNotMatch(tag, /role=/, 'a popover is not a dialog')
+  assert.deepEqual(classList(markup), ['rs-popover'])
+  assert.match(
+    visible(markup),
+    /^<div [^>]*><h2 class="rs-popover__title">Build 482 passed<\/h2><\/div>$/,
+    'the content sits directly in the root, with no wrapper',
+  )
+})
+
+test('Popover lets a consumer override popover, and spreads attributes and a class', async () => {
+  const Popover = await loadComponent('Popover')
+  const markup = renderMarkup(Popover, {
+    popover: 'manual',
+    id: 'build-482',
+    role: 'group',
+    class: 'consumer-class',
+  })
+  const tag = openingTag(markup, 'div')
+
+  assert.match(tag, /popover="manual"/)
+  assert.doesNotMatch(tag, /popover="auto"/)
+  assert.match(tag, /id="build-482"/)
+  assert.match(tag, /role="group"/)
+  assert.deepEqual(classList(markup), ['rs-popover', 'consumer-class'])
+})
+
+test('Popover ships no script of its own: no state, effects or event handlers', () => {
+  const source = loadComponentSource('Popover')
+
+  assert.doesNotMatch(source, /\$state|\$effect|\$bindable|onMount|addEventListener|\bon[a-z]+=/)
+})
+
+test('Popover styles match the Astro rule block', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Popover.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Popover')), rules(astroBlock))
+
+  const css = await compileStyleBlock(styleBlockOf('Popover'))
+  assert.match(css, /\.rs-popover:popover-open\s*\{\s*display:\s*flex/, 'flex only while open')
+  assert.match(css, /@supports \(position-area: block-end\)/, 'anchoring is progressive')
+  assert.match(css, /position-anchor:\s*auto/)
+})
+
+test('Dialog is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Dialog'], './src/components/Dialog.svelte')
+  assert.equal(basePkg.exports['./components/Dialog'], './src/components/Dialog.astro')
+  assert.match(barrel, /export \{ default as Dialog \} from '\.\/components\/Dialog\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Dialog\.svelte'/)
+  assert.match(loadComponentSource('Dialog'), /export type DialogProps = \{/)
+})
+
+test('Dialog renders a closed dialog with no role around its children', async () => {
+  const Dialog = await loadComponent('Dialog')
+  const markup = renderMarkup(Dialog, {
+    children: snippet('<h2 class="rs-dialog__title">Delete Apollo?</h2>'),
+  })
+  const tag = openingTag(markup, 'dialog')
+
+  assert.doesNotMatch(tag, /role=/, 'alertdialog is opt-in')
+  assert.doesNotMatch(tag, /\sopen\b/, 'closed until a button opens it')
+  assert.deepEqual(classList(markup, 'dialog'), ['rs-dialog'])
+  assert.match(
+    visible(markup),
+    /^<dialog [^>]*><h2 class="rs-dialog__title">Delete Apollo\?<\/h2><\/dialog>$/,
+    'the content sits directly in the root, with no wrapper',
+  )
+})
+
+test('Dialog spreads the role, native attributes and a consumer class onto the dialog', async () => {
+  const Dialog = await loadComponent('Dialog')
+  const markup = renderMarkup(Dialog, {
+    role: 'alertdialog',
+    id: 'delete-project',
+    closedby: 'any',
+    'aria-labelledby': 'delete-project-title',
+    class: 'consumer-class',
+  })
+  const tag = openingTag(markup, 'dialog')
+
+  assert.match(tag, /role="alertdialog"/)
+  assert.match(tag, /id="delete-project"/)
+  assert.match(tag, /closedby="any"/)
+  assert.match(tag, /aria-labelledby="delete-project-title"/)
+  assert.deepEqual(classList(markup, 'dialog'), ['rs-dialog', 'consumer-class'])
+})
+
+test('Dialog ships no script of its own: no state, effects or event handlers', () => {
+  const source = loadComponentSource('Dialog')
+
+  assert.doesNotMatch(source, /\$state|\$effect|\$bindable|onMount|addEventListener|\bon[a-z]+=/)
+})
+
+test('Dialog styles match the Astro rule block', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Dialog.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Dialog')), rules(astroBlock))
+
+  const css = await compileStyleBlock(styleBlockOf('Dialog'))
+  assert.match(css, /\.rs-dialog:modal\s*\{\s*display:\s*flex/, 'flex only while modal')
+  assert.match(css, /\.rs-dialog::backdrop/)
+  assert.match(css, /prefers-reduced-motion: reduce/)
 })
 
 test('the README Astro-original column matches what is actually on disk', () => {

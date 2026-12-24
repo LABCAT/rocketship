@@ -24,6 +24,8 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
+| `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
+| `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -70,6 +72,8 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                     |
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
+| `Popover`    | `children` snippet, `class`                                                                                                                         |
+| `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
@@ -97,6 +101,10 @@ The hooks are `--rs-container-gutter`, `--rs-container-padding-block`, `--rs-con
 `Typography` keeps the `html` prop: pass a string and it renders as raw markup inside the wrapper, taking precedence over the `children` snippet. It is the Svelte equivalent of the Astro component's `set:html`.
 
 **Sanitize before you pass it.** The prop renders trusted HTML verbatim and does not sanitize its input, so it is only safe for content you control or content already sanitized at the boundary. Never pass unsanitized user input, request data, or third-party HTML through it — run it through a sanitizer (for example DOMPurify) first, or render structured markup with the `children` snippet instead.
+
+### `Typography` styling
+
+The tag rules are scoped with `:where(.rs-typography)`, so they weigh no more than the tag itself. A component or class of your own inside the prose keeps its own styles. To override a tag rule, any class selector is enough.
 
 ### `Field`, `Input` and `Textarea`
 
@@ -163,6 +171,45 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
   <li>Deploy the preview.</li>
   <li>Run the smoke tests.</li>
 </Stack>
+```
+
+### `Grid`
+
+`Grid` lays out cards or other content in equal columns. It has one column, then two from 500px; `columns={3}` or `columns={4}` adds the third or fourth from 700px. It measures its container, not the screen, so place it inside a `Container`. Render it as `ul` or `ol` to get list semantics, and it adds `role="list"` so Safari/VoiceOver keep them despite `list-style: none`. Set `--rs-grid-gap` to change the space between items.
+
+```svelte
+<Grid as="ul" columns={3}>
+  <li>Production</li>
+  <li>Staging</li>
+  <li>Preview</li>
+</Grid>
+```
+
+### `Popover`
+
+`Popover` is a `<div popover="auto">` with the `.rs-popover` block and no role. It ships no JavaScript: a button with `popovertarget` set to its `id` opens and closes it, and the Escape key or a click outside closes it. Write the content yourself with `rs-popover__title` and `rs-popover__description`. Pass `popover="manual"` so only its button closes it. In browsers with CSS anchor positioning the panel sits under its button; elsewhere it shows in the middle of the screen.
+
+```svelte
+<Button popovertarget="build-482">Build 482</Button>
+<Popover id="build-482">
+  <h2 class="rs-popover__title">Build 482 passed</h2>
+  <p class="rs-popover__description">Finished in 3 minutes on main.</p>
+</Popover>
+```
+
+### `Dialog`
+
+`Dialog` is the browser's own `<dialog>` with the `.rs-dialog` block. It ships no JavaScript: a button with `command="show-modal"` and `commandfor` set to its `id` opens it as a modal, and the Escape key closes it. Put the closing buttons in a `<form method="dialog">`. Write the content yourself with `rs-dialog__title`, `rs-dialog__description`, `rs-dialog__actions` and `rs-dialog__close`. Set `role="alertdialog"` for a confirmation that interrupts.
+
+```svelte
+<Button command="show-modal" commandfor="delete-project">Delete project</Button>
+<Dialog id="delete-project" role="alertdialog" aria-labelledby="delete-project-title">
+  <h2 class="rs-dialog__title" id="delete-project-title">Delete Apollo?</h2>
+  <form class="rs-dialog__actions" method="dialog">
+    <Button type="submit" variant="secondary" value="cancel">Cancel</Button>
+    <Button type="submit" value="delete">Delete project</Button>
+  </form>
+</Dialog>
 ```
 
 ### `Select`

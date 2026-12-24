@@ -746,6 +746,105 @@ test('the Container stories mirror the Astro files: a docs page and one Sizes co
   assert.match(sizes, /<Container size="full" padded flush>/)
 })
 
+test('the Popover story is one Default docs page over a closed, script-free example', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Popover.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Popover.stories.ts'])
+
+  const story = read(join(storiesDir, 'Popover.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Popover'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Popover story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+
+  const example = read(join(storiesDir, 'components', 'PopoverDefaultExample.svelte'))
+  assert.match(example, /<Button variant="secondary" popovertarget="build-482">Build 482<\/Button>/)
+  assert.match(example, /<Popover id="build-482">/, 'the trigger points at the popover')
+  assert.match(example, /<h2 class="rs-popover__title">Build 482 passed<\/h2>/)
+  assert.match(example, /<p class="rs-popover__description">/)
+  assert.doesNotMatch(example, /\$state|\bon[a-z]+=|showPopover/, 'no script opens it')
+
+  const page = read(join(storiesDir, 'components', 'PopoverDefault.svelte'))
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './PopoverDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<PopoverDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
+test('the Grid stories are a Default docs page, then Three Columns and Four Columns', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Grid.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), [
+    'Grid.four.stories.ts',
+    'Grid.stories.ts',
+    'Grid.three.stories.ts',
+  ])
+
+  for (const [file, story, component] of [
+    ['Grid.stories.ts', 'Default', 'GridDefault'],
+    ['Grid.three.stories.ts', 'ThreeColumns', 'GridThree'],
+    ['Grid.four.stories.ts', 'FourColumns', 'GridFour'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Base\/Grid'/, `${file} keeps the Base/Grid title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.match(source, new RegExp(`export const ${story}: Story =`))
+    assert.equal((source.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+    assert.ok(source.includes(`component: ${component},`))
+  }
+
+  const page = storyComponent('GridDefault')
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './GridDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<GridDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+
+  for (const [name, columns] of [
+    ['GridDefaultExample', undefined],
+    ['GridThree', '3'],
+    ['GridFour', '4'],
+  ]) {
+    const example = storyComponent(name)
+    assert.match(example, columns ? new RegExp(`<Grid columns=\\{${columns}\\}>`) : /<Grid>/)
+    assert.match(example, /<h2 class="rs-card__title">/, `${name} titles are headings`)
+  }
+})
+
+test('the Dialog story is one Default docs page over a closed, script-free alert dialog', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Dialog.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Dialog.stories.ts'])
+
+  const story = read(join(storiesDir, 'Dialog.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Dialog'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Dialog story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+
+  const example = read(join(storiesDir, 'components', 'DialogDefaultExample.svelte'))
+  assert.match(example, /<Button command="show-modal" commandfor="delete-project">/)
+  assert.match(example, /id="delete-project"\s+role="alertdialog"/)
+  assert.match(example, /<form class="rs-dialog__actions" method="dialog">/)
+  assert.match(example, /class="rs-dialog__close"[^>]*command="close"/)
+  assert.match(example, /<h2 class="rs-dialog__title" id="delete-project-title">/)
+  assert.doesNotMatch(example, /\$state|bind:|\bon[a-z]+=|showModal/, 'no script opens it')
+
+  const page = read(join(storiesDir, 'components', 'DialogDefault.svelte'))
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './DialogDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<DialogDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
 test('the Alert and Stack stories mirror the Astro story structure', () => {
   const alert = read(join(storiesDir, 'components', 'AlertVariants.svelte'))
   const stackDefault = read(join(storiesDir, 'components', 'StackDefault.svelte'))
@@ -1056,6 +1155,47 @@ test('the Range Input story shows min/max, a step with a value output, an error 
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
     'RangeInputStates must not carry story-only styles or non-Rocketship classes',
   )
+})
+
+test('the Typography stories mirror the Astro files: the Default docs page and the Prose specimen', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Typography.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), ['Typography.prose.stories.ts', 'Typography.stories.ts'])
+
+  for (const [file, exportName, component] of [
+    ['Typography.stories.ts', 'Default', 'TypographyDefault'],
+    ['Typography.prose.stories.ts', 'Prose', 'TypographyProse'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Base\/Typography'/, `${file} keeps the Astro title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.match(source, new RegExp(`from '\\./components/${component}\\.svelte'`))
+    assert.match(source, new RegExp(`export const ${exportName}: Story =`))
+    assert.equal((source.match(/export const /g) ?? []).length, 1, `${file} exports one story`)
+  }
+})
+
+test('the Typography docs page prints the source of the example it renders', () => {
+  const page = read(join(storiesDir, 'components', 'TypographyDefault.svelte'))
+
+  assert.match(page, /import TypographyDefaultExample from '\.\/TypographyDefaultExample\.svelte'/)
+  assert.match(page, /from '\.\/TypographyDefaultExample\.svelte\?raw'/)
+  assert.match(page, /<TypographyDefaultExample \/>/)
+  assert.match(page, /role="region"\s+aria-labelledby="usage-heading"/)
+  for (const caption of ['props-caption', 'hooks-caption']) {
+    assert.match(
+      page,
+      new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${caption}">`),
+      'API tables overflow a phone, so each sits in a named Scroll',
+    )
+    assert.match(page, new RegExp(`<span id="${caption}">`))
+  }
+})
+
+test('the Prose story makes its scrolling code block a focusable, named region', () => {
+  const prose = read(join(storiesDir, 'components', 'TypographyProse.svelte'))
+
+  assert.match(prose, /<pre tabindex="0" role="region" aria-labelledby="request-shape-label">/)
+  assert.match(prose, /<p id="request-shape-label">/)
 })
 
 test('the Button stories mirror the Astro files: a Default docs page and a Sizes aspect', () => {

@@ -45,6 +45,7 @@ const componentSubpaths = [
   'Stack',
   'Table',
   'Textarea',
+  'Tooltip',
   'Typography',
 ]
 
@@ -204,6 +205,7 @@ test('each published component compiles and server-renders its BEM block class',
     Select: 'rs-select',
     Stack: 'rs-stack',
     Table: 'rs-table',
+    Tooltip: 'rs-tooltip',
     Typography: 'rs-typography',
   }
 

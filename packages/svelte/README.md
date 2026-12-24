@@ -25,6 +25,7 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
 | `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
+| `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
 | `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
@@ -73,6 +74,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
 | `Popover`    | `children` snippet, `class`                                                                                                                         |
+| `Tooltip`    | `children` snippet, `class`                                                                                                                         |
 | `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
@@ -201,6 +203,21 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
   <p class="rs-popover__description">Finished in 3 minutes on main.</p>
 </Popover>
 ```
+
+### `Tooltip`
+
+`Tooltip` is a `<span class="rs-tooltip">` around the element you want to describe and its text. You write both: give the text the `rs-tooltip__content` class, `role="tooltip"` and an `id`, and set `aria-describedby` on the element to that `id`. If the tooltip is that element’s only name, use `aria-labelledby` instead.
+
+```svelte
+<Tooltip>
+  <Button aria-describedby="tooltip-deploy">Deploy</Button>
+  <span class="rs-tooltip__content" role="tooltip" id="tooltip-deploy">
+    Builds the main branch and publishes it to production.
+  </span>
+</Tooltip>
+```
+
+CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it on the Escape key, so the component listens on `document`, with one set of listeners however many tooltips are on the page. Escape adds `rs-tooltip--dismissed`, and the tooltip opens again once the pointer and focus have both left it. Without JavaScript only Escape is lost.
 
 ### `Dialog`
 

@@ -660,10 +660,7 @@ test('Button keeps a consumer role, tabindex and aria-disabled on a link unless 
   assert.match(enabled, /tabindex="-1"/)
   assert.match(enabled, /aria-disabled="false"/)
 
-  const disabled = openingTag(
-    renderMarkup(Button, { ...props, tabindex: 0, disabled: true }),
-    'a',
-  )
+  const disabled = openingTag(renderMarkup(Button, { ...props, tabindex: 0, disabled: true }), 'a')
   assert.match(disabled, /role="link"/, 'the disabled state wins over a consumer role')
   assert.match(disabled, /tabindex="-1"/, 'the disabled state wins over a consumer tabindex')
   assert.match(disabled, /aria-disabled="true"/)
@@ -2378,6 +2375,325 @@ test('Popover styles match the Astro rule block', async () => {
   assert.match(css, /\.rs-popover:popover-open\s*\{\s*display:\s*flex/, 'flex only while open')
   assert.match(css, /@supports \(position-area: block-end\)/, 'anchoring is progressive')
   assert.match(css, /position-anchor:\s*auto/)
+})
+
+test('Tooltip is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Tooltip'], './src/components/Tooltip.svelte')
+  assert.equal(basePkg.exports['./components/Tooltip'], './src/components/Tooltip.astro')
+  assert.match(barrel, /export \{ default as Tooltip \} from '\.\/components\/Tooltip\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Tooltip\.svelte'/)
+  assert.match(loadComponentSource('Tooltip'), /export type TooltipProps = \{/)
+})
+
+test('Tooltip server-renders a span around its children without touching the DOM', async () => {
+  const Tooltip = await loadComponent('Tooltip')
+  const { window, document } = globalThis
+  delete globalThis.window
+  delete globalThis.document
+  let markup
+  try {
+    markup = renderMarkup(Tooltip, {
+      id: 'deploy-tip',
+      class: 'consumer-class',
+      children: snippet('<button>Deploy</button>'),
+    })
+  } finally {
+    Object.assign(globalThis, { window, document })
+  }
+
+  assert.match(openingTag(markup, 'span'), /id="deploy-tip"/)
+  assert.deepEqual(classList(markup, 'span'), ['rs-tooltip', 'consumer-class'])
+  assert.match(visible(markup), /^<span [^>]*><button>Deploy<\/button><\/span>$/)
+})
+
+test('Tooltip styles match the Astro rule block and open on hover and focus', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Tooltip.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Tooltip')), rules(astroBlock))
+
+  const css = (await compileStyleBlock(styleBlockOf('Tooltip'))).replaceAll(':global ', '')
+  assert.match(
+    css,
+    /\.rs-tooltip:hover,\s*\.rs-tooltip:focus-within\s*\{\s*--rs-tooltip-open:\s*true/,
+  )
+  assert.match(
+    css,
+    /\.rs-tooltip--dismissed:hover,\s*\.rs-tooltip--dismissed:focus-within\s*\{\s*--rs-tooltip-open:\s*false/,
+  )
+  assert.ok(
+    css.indexOf('.rs-tooltip--dismissed:hover') > css.indexOf('.rs-tooltip:hover'),
+    'the dismissed rule comes after the open rule, so it wins',
+  )
+  assert.match(css, /@container style\(--rs-tooltip-open:\s*true\)\s*\{[^}]*display:\s*block/)
+})
+
+/**
+ * jsdom has no pointer, so `:hover` never matches. This reads it as a `data-hover` attribute,
+ * which `hover` and `unhover` set the way the browser sets `:hover`: on the element and its
+ * ancestors. Returns the teardown.
+ */
+const fakeHover = () => {
+  const { Element, Document } = globalThis.window
+  const originals = [
+    [Element.prototype, 'matches'],
+    [Document.prototype, 'querySelectorAll'],
+  ].map(([owner, name]) => {
+    const original = owner[name]
+    owner[name] = function (selector) {
+      return original.call(this, selector.replaceAll(':hover', '[data-hover]'))
+    }
+    return () => {
+      owner[name] = original
+    }
+  })
+  return () => originals.forEach((restore) => restore())
+}
+
+const hover = (element) => {
+  for (let node = element; node; node = node.parentElement) node.setAttribute('data-hover', '')
+}
+
+/** Moves the pointer off an element, towards `to`, as the browser reports it. */
+const unhover = (element, to = document.body) => {
+  for (let node = element; node; node = node.parentElement) node.removeAttribute('data-hover')
+  if (to !== document.body) hover(to)
+  element.dispatchEvent(new window.MouseEvent('pointerout', { bubbles: true, relatedTarget: to }))
+}
+
+const pressEscape = (target = document.activeElement ?? document.body) => {
+  const event = new window.KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  })
+  target.dispatchEvent(event)
+  return event
+}
+
+/** Mounts two tooltips and an element outside both, for the dismiss behaviour. */
+const mountTooltips = async () => {
+  await writeClientComponent('Tooltip', loadComponentSource('Tooltip'), { stable: true })
+  const Fixture = await loadFixtureComponent(
+    `TooltipFixture-${randomUUID()}`,
+    `<script lang="ts">
+  import Tooltip from './Tooltip.svelte'
+
+  let extra = $state('first')
+  let title = $state('one')
+  let shown = $state(2)
+
+  export const rename = (next: string) => (extra = next)
+  export const retitle = (next: string) => (title = next)
+  export const show = (next: number) => (shown = next)
+</script>
+
+{#if shown > 0}
+  <Tooltip class={extra} data-title={title}>
+    <button>Deploy</button>
+    <span class="rs-tooltip__content" role="tooltip">Builds main.</span>
+  </Tooltip>
+{/if}
+{#if shown > 1}
+  <Tooltip><button>Roll back</button></Tooltip>
+{/if}
+<button>Outside</button>`,
+  )
+  const clientEntry = pathToFileURL(
+    join(
+      dirname(require.resolve('svelte/package.json')),
+      require('svelte/package.json').exports['.'].browser,
+    ),
+  ).href
+  const { mount, unmount, flushSync } = await import(clientEntry)
+
+  const restoreHover = fakeHover()
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  const instance = mount(Fixture, { target })
+  flushSync()
+
+  const [first, second] = target.querySelectorAll('.rs-tooltip')
+  const [deploy, rollback, outside] = target.querySelectorAll('button')
+  return {
+    instance,
+    flushSync,
+    first,
+    second,
+    deploy,
+    rollback,
+    outside,
+    dismissed: (block) => block.classList.contains('rs-tooltip--dismissed'),
+    teardown: () => {
+      unmount(instance)
+      flushSync()
+      target.remove()
+      restoreHover()
+    },
+  }
+}
+
+test('Escape dismisses a focused Tooltip until focus leaves it', async () => {
+  const { first, second, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    const event = pressEscape()
+
+    assert.ok(dismissed(first))
+    assert.ok(!dismissed(second), 'the other tooltip is left alone')
+    assert.ok(event.defaultPrevented, 'so a surrounding dialog stays open')
+    assert.ok(!pressEscape().defaultPrevented, 'nothing is left open, so the key passes through')
+    assert.ok(dismissed(first), 'it stays dismissed while focus remains')
+
+    outside.focus()
+    assert.ok(!dismissed(first), 'it can open again once focus has left')
+  } finally {
+    teardown()
+  }
+})
+
+test('Escape dismisses a hovered Tooltip until the pointer leaves it', async () => {
+  const { first, deploy, dismissed, teardown } = await mountTooltips()
+  try {
+    hover(deploy)
+    pressEscape()
+    assert.ok(dismissed(first))
+
+    unhover(deploy, first)
+    assert.ok(dismissed(first), 'moving within the tooltip does not release it')
+
+    unhover(first)
+    assert.ok(!dismissed(first))
+  } finally {
+    teardown()
+  }
+})
+
+test('a dismissed Tooltip waits for both the pointer and focus to leave', async () => {
+  const { first, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    for (const leaveFirst of ['pointer', 'focus']) {
+      deploy.focus()
+      hover(deploy)
+      pressEscape()
+
+      const steps = [() => unhover(deploy), () => outside.focus()]
+      if (leaveFirst === 'focus') steps.reverse()
+
+      steps[0]()
+      assert.ok(dismissed(first), `still dismissed after only the ${leaveFirst} left`)
+      steps[1]()
+      assert.ok(!dismissed(first), 'released once both have left')
+    }
+  } finally {
+    teardown()
+  }
+})
+
+test('two Tooltips are dismissed and released independently', async () => {
+  const { first, second, deploy, rollback, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    hover(rollback)
+    pressEscape()
+    assert.ok(dismissed(first) && dismissed(second), 'Escape shuts every open tooltip')
+
+    outside.focus()
+    assert.ok(!dismissed(first))
+    assert.ok(dismissed(second), 'the hovered one stays shut')
+  } finally {
+    teardown()
+  }
+})
+
+test('re-rendering a Tooltip keeps the dismissed state set on its element', async () => {
+  const { instance, flushSync, first, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    pressEscape()
+
+    for (const next of ['second', 'third']) {
+      instance.rename(next)
+      flushSync()
+      assert.ok(first.classList.contains(next), 'the class prop re-rendered')
+      assert.ok(dismissed(first))
+    }
+    instance.retitle('two')
+    flushSync()
+    assert.ok(dismissed(first), 'another attribute changing does not wipe it either')
+
+    outside.focus()
+    assert.ok(!dismissed(first))
+    instance.retitle('three')
+    flushSync()
+    assert.ok(!dismissed(first), 'a released tooltip is not dismissed again by a re-render')
+    instance.rename('fourth')
+    flushSync()
+    assert.equal(first.getAttribute('class'), 'rs-tooltip fourth')
+
+    // A script outside the component, like the Astro Tooltip's, may set it too.
+    first.classList.add('rs-tooltip--dismissed')
+    instance.rename('fifth')
+    flushSync()
+    assert.ok(dismissed(first))
+  } finally {
+    teardown()
+  }
+})
+
+test('every Tooltip shares one set of document listeners, removed with the last', async () => {
+  const live = []
+  const { addEventListener, removeEventListener } = document
+  const watched = ['keydown', 'pointerout', 'focusout']
+  document.addEventListener = function (type, listener, options) {
+    if (watched.includes(type)) live.push({ type, listener })
+    return addEventListener.call(this, type, listener, options)
+  }
+  document.removeEventListener = function (type, listener, options) {
+    const index = live.findIndex((entry) => entry.type === type && entry.listener === listener)
+    if (index !== -1) live.splice(index, 1)
+    return removeEventListener.call(this, type, listener, options)
+  }
+  const types = () => live.map(({ type }) => type)
+
+  try {
+    const { instance, flushSync, teardown } = await mountTooltips()
+    assert.deepEqual(types(), watched, 'two tooltips, one set')
+
+    instance.show(1)
+    flushSync()
+    assert.deepEqual(types(), watched, 'one tooltip is still mounted')
+
+    instance.show(0)
+    flushSync()
+    assert.deepEqual(types(), [], 'the last one removes them')
+
+    instance.show(2)
+    flushSync()
+    assert.deepEqual(types(), watched, 'a later tooltip attaches them again')
+
+    teardown()
+    assert.deepEqual(types(), [])
+  } finally {
+    Object.assign(document, { addEventListener, removeEventListener })
+  }
 })
 
 test('Dialog is exported from the barrel, as a subpath, like the Astro package', () => {

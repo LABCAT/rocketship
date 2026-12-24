@@ -2463,8 +2463,11 @@ test('the Checks workflow runs the Svelte package tests after the type check', (
   )
 })
 
-test('Figure is exported from the barrel, as a subpath, with its prop union types', () => {
+test('Figure is exported from the barrel and as a subpath, like the Astro package', () => {
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
   const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
 
   assert.equal(
@@ -2472,279 +2475,84 @@ test('Figure is exported from the barrel, as a subpath, with its prop union type
     './src/components/Figure.svelte',
     'packages/svelte must export ./components/Figure',
   )
-  assert.match(
-    barrel,
-    /export \{ default as Figure \} from '\.\/components\/Figure\.svelte'/,
-    'the barrel must export the Figure value',
+  assert.equal(
+    basePkg.exports['./components/Figure'],
+    './src/components/Figure.astro',
+    'the Astro package exports the same subpath',
   )
-  assert.match(
-    barrel,
-    /export type \* from '\.\/components\/Figure\.svelte'/,
-    'the barrel must re-export the Figure prop union types',
-  )
-
-  const source = loadComponentSource('Figure')
-  for (const union of ['FigureTag', 'FigureVariant', 'FigureCaptionAlign']) {
-    assert.match(source, new RegExp(`export type ${union}\\b`), `Figure must export ${union}`)
-  }
-})
-
-test('Figure renders a figure root with the media wrapper and no caption by default', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const markup = renderMarkup(Figure, { children: snippet('<img alt="" src="x.png" />') })
-
-  assert.ok(openingTag(markup, 'figure').length > 0, 'Figure must default to a <figure> root')
-  assert.deepEqual(classList(markup, 'figure'), ['rs-figure'])
-  assert.ok(markup.includes('rs-figure__media'), 'Figure always renders the media wrapper')
-  assert.match(markup, /<img[^>]*src="x\.png"/, 'children render inside the media wrapper')
-  assert.ok(
-    markup.indexOf('rs-figure__media') < markup.indexOf('<img'),
-    'children must render inside the media wrapper, not beside it',
-  )
-  assert.ok(
-    !markup.includes('figcaption'),
-    'no caption prop or snippet must render no <figcaption>',
-  )
-  assert.ok(
-    !markup.includes('rs-figure__caption'),
-    'no caption prop or snippet must render no caption element at all',
+  assert.match(barrel, /export \{ default as Figure \} from '\.\/components\/Figure\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Figure\.svelte'/)
+  assert.doesNotMatch(
+    loadComponentSource('Figure'),
+    /FigureTag|FigureVariant|FigureCaptionAlign|captionSlot|captionAlign|svelte:element/,
+    'the pre-review props are removed',
   )
 })
 
-test('Figure renders the caption prop as a figcaption inside the figure root', async () => {
+test('Figure is a fixed figure with its media as a direct child and no caption by default', async () => {
   const Figure = await loadComponent('Figure')
 
   const markup = visible(
     renderMarkup(Figure, {
-      caption: 'Deployment pipeline stages',
-      children: snippet('<img alt="" src="x.png" />'),
+      children: snippet('<img class="rs-figure__media" alt="" src="x.png" />'),
     }),
   )
 
   assert.match(
     markup,
-    /<figcaption class="rs-figure__caption">Deployment pipeline stages<\/figcaption>/,
-    'the caption prop must render inside a figcaption',
+    /^<figure class="rs-figure"><img class="rs-figure__media" alt="" src="x\.png"\s*\/?>\s*<\/figure>$/,
+    'the media sits directly in the figure, with no wrapper and no caption element',
   )
-  assert.ok(
-    markup.indexOf('</figure>') > markup.indexOf('</figcaption>'),
-    'the figcaption must sit inside the figure so assistive tech associates it',
+})
+
+test('Figure renders the caption snippet as a figcaption after the media', async () => {
+  const Figure = await loadComponent('Figure')
+
+  const markup = visible(
+    renderMarkup(Figure, {
+      children: snippet('<img alt="" src="x.png" />'),
+      caption: snippet('<cite>NASA</cite>'),
+    }),
+  )
+
+  assert.match(
+    markup,
+    /<img[^>]*>\s*<figcaption class="rs-figure__caption">\s*<cite>NASA<\/cite>\s*<\/figcaption>\s*<\/figure>$/,
+    'the caption is the last child of the figure',
   )
   assert.equal((markup.match(/<figcaption/g) ?? []).length, 1, 'exactly one figcaption renders')
 })
 
-test('Figure renders the caption snippet and combines it with the caption prop', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const slotOnly = visible(
-    renderMarkup(Figure, {
-      captionSlot: snippet('Fig. 1 — <em>Edge</em> reads.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.ok(
-    slotOnly.includes('rs-figure__caption'),
-    'a caption snippet alone must render the caption element',
-  )
-  assert.match(slotOnly, /Fig\. 1 — <em>Edge<\/em> reads\./)
-
-  const both = visible(
-    renderMarkup(Figure, {
-      caption: 'Fig. 1',
-      captionSlot: snippet(' — Edge reads.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.equal((both.match(/<figcaption/g) ?? []).length, 1, 'prop and snippet share one caption')
-  assert.match(
-    both,
-    /<figcaption class="rs-figure__caption">Fig\. 1\s*— Edge reads\.<\/figcaption>/,
-    'the caption prop renders before the snippet, in source order',
-  )
-  assert.ok(
-    both.indexOf('Fig. 1') < both.indexOf('— Edge reads.'),
-    'the prop text must precede the snippet text',
-  )
-})
-
-test('Figure treats a blank caption as absent, but a snippet still renders the caption element', async () => {
-  const Figure = await loadComponent('Figure')
-
-  for (const caption of ['', '   ', '\n\t']) {
-    const markup = visible(
-      renderMarkup(Figure, {
-        caption,
-        children: snippet('<img alt="" src="x.png" />'),
-      }),
-    )
-    assert.ok(
-      !markup.includes('rs-figure__caption'),
-      `caption ${JSON.stringify(caption)} must not render a caption element`,
-    )
-  }
-
-  const withSlot = visible(
-    renderMarkup(Figure, {
-      caption: '   ',
-      captionSlot: snippet('From the snippet.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.match(
-    withSlot,
-    /<figcaption class="rs-figure__caption">From the snippet\.<\/figcaption>/,
-    'a blank prop is dropped while the snippet still renders',
-  )
-})
-
-test('Figure as="div" swaps figcaption for a role="note" caption, keeping the block classes', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const markup = visible(
-    renderMarkup(Figure, {
-      as: 'div',
-      caption: 'Rendered as a plain container',
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-
-  assert.ok(openingTag(markup, 'div').length > 0, 'as="div" must render a <div> root')
-  assert.ok(!openingTag(markup, 'figure'), 'as="div" must not also render a <figure>')
-  assert.deepEqual(classList(markup, 'div'), ['rs-figure'])
-  assert.ok(
-    !markup.includes('<figcaption'),
-    'a <figcaption> outside a <figure> is invalid, so the div root must not render one',
-  )
-  assert.match(
-    markup,
-    /<div class="rs-figure__caption" role="note">Rendered as a plain container<\/div>/,
-    'the div root pairs the caption with role="note"',
-  )
-})
-
-test('Figure renders exactly the bordered and caption-align modifiers that were set', async () => {
-  const Figure = await loadComponent('Figure')
-  const variants = ['rs-figure--bordered']
-  const alignments = ['rs-figure__caption--center']
-
-  const cases = [
-    { label: 'defaults', props: { caption: 'C' }, expected: [] },
-    { label: 'default variant', props: { variant: 'default', caption: 'C' }, expected: [] },
-    {
-      label: 'bordered',
-      props: { variant: 'bordered', caption: 'C' },
-      expected: ['rs-figure--bordered'],
-    },
-  ]
-
-  for (const { label, props, expected } of cases) {
-    const classes = classList(renderMarkup(Figure, props), 'figure')
-    for (const modifier of variants) {
-      assert.equal(
-        classes.includes(modifier),
-        expected.includes(modifier),
-        `Figure ${label} must ${expected.includes(modifier) ? '' : 'not '}render ${modifier}`,
-      )
-    }
-  }
-
-  const alignCases = [
-    { label: 'default alignment', props: { caption: 'C' }, expected: [] },
-    { label: 'start', props: { captionAlign: 'start', caption: 'C' }, expected: [] },
-    {
-      label: 'center',
-      props: { captionAlign: 'center', caption: 'C' },
-      expected: ['rs-figure__caption--center'],
-    },
-  ]
-
-  for (const { label, props, expected } of alignCases) {
-    const classes = classList(renderMarkup(Figure, props), 'figcaption')
-    assert.ok(classes.includes('rs-figure__caption'), `Figure ${label} must keep the caption class`)
-    for (const modifier of alignments) {
-      assert.equal(
-        classes.includes(modifier),
-        expected.includes(modifier),
-        `Figure ${label} must ${expected.includes(modifier) ? '' : 'not '}render ${modifier}`,
-      )
-    }
-  }
-})
-
-test('Figure spreads native attributes and composes a consumer class on the root only', async () => {
+test('Figure spreads native attributes and composes a consumer class on the root', async () => {
   const Figure = await loadComponent('Figure')
 
   const markup = renderMarkup(Figure, {
     id: 'pipeline',
     'data-region': 'docs',
     class: 'consumer-class',
-    variant: 'bordered',
-    caption: 'Pipeline',
-    children: snippet('<img alt="" src="x.png" />'),
+    caption: snippet('<span>Pipeline</span>'),
   })
 
   const root = openingTag(markup, 'figure')
   assert.match(root, /id="pipeline"/)
   assert.match(root, /data-region="docs"/)
-  assert.deepEqual(classList(markup, 'figure'), [
-    'rs-figure',
-    'rs-figure--bordered',
-    'consumer-class',
-  ])
-  assert.ok(
-    !root.includes('rs-figure__media'),
-    'the media wrapper must not take the attributes the root owns',
-  )
-  assert.ok(
-    !openingTag(markup, 'figcaption').includes('consumer-class'),
-    'the consumer class belongs to the root, not the caption',
-  )
+  assert.deepEqual(classList(markup, 'figure'), ['rs-figure', 'consumer-class'])
+  assert.deepEqual(classList(markup, 'figcaption'), ['rs-figure__caption'])
+})
+
+test('Figure style block is identical to Figure.astro inside :global', () => {
+  assertPortsAstroStyle('Figure')
 })
 
 test('Figure styles compile through the shared barrel and keep every selector', async () => {
   const css = await compileStyleBlock(styleBlockOf('Figure'))
 
-  for (const selector of [
-    '.rs-figure',
-    '.rs-figure--bordered',
-    '.rs-figure__media',
-    '.rs-figure__caption',
-    '.rs-figure__caption--center',
-  ]) {
+  for (const selector of ['.rs-figure', '.rs-figure__media', '.rs-figure__caption']) {
     assert.ok(css.includes(selector), `compiled Figure CSS must contain ${selector}`)
   }
-
-  assert.match(
-    css,
-    /@container\s*\(min-width:\s*500px\)/,
-    'the caption type scale must restate at the sm container query',
-  )
-  assert.ok(
-    !/@media/.test(css),
-    'Figure sizes with container queries, so it must not reach for viewport media queries',
-  )
-  assert.match(
-    css,
-    /var\(--rs-figure-caption-color, var\(--rs-color-muted,/,
-    'the caption colour keeps the opt-in hook over the token over the literal',
-  )
-  assert.ok(
-    /\.rs-figure--bordered\s+\.rs-figure__media\s*\{[^}]*border:\s*var\(--rs-figure-media-border-width/ms.test(
-      css,
-    ),
-    'only the bordered modifier frames the media',
-  )
-
-  const baseMedia = css.match(/^\s*:global\s+\.rs-figure__media\s*\{([^}]*)\}/m)?.[1] ?? ''
-  assert.ok(
-    baseMedia.length > 0,
-    'the compiled CSS must contain a standalone .rs-figure__media rule',
-  )
-  assert.ok(
-    !/(^|[\s;])border:/.test(baseMedia),
-    'the default variant must not draw a media border at all',
-  )
+  assert.match(css, /max-block-size:\s*var\(--rs-figure-media-max-block-size, 80svh\)/)
+  assert.match(css, /contain:\s*inline-size/)
+  assert.doesNotMatch(css, /@(media|container)|rs-token\(/)
 })
 
 test('Input and Textarea are exported from the barrel, as subpaths, with their prop union types', () => {

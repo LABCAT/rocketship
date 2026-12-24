@@ -77,7 +77,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
-| `Figure`     | `as` (`figure`, `div`), `variant` (`default`, `bordered`), `captionAlign` (`start`, `center`), `caption`, `captionSlot` snippet, `class`            |
+| `Figure`     | `caption` snippet, `children` snippet, `class`                                                                                                      |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
 | `Field`      | `as` (`div`, `section`), `inline`, `id`, `label`, `hint`, `error`, `hintId`, `errorId`, `required`, `optional`, `disabled`, `class`                 |
 | `Checkbox`   | `checked` (`bind:checked`), `value`, `group` (`bind:group` array), `disabled`, `required`, `aria-invalid` (derives `rs-checkbox--invalid`), `class` |
@@ -218,6 +218,19 @@ The chevron is painted with two `linear-gradient` background layers coloured by 
 The error state comes only from `aria-invalid`. Spread a `Field`'s `control` object onto the component and a `Field` error paints `rs-select--invalid`. There is no `invalid` prop and no `:invalid` styling, because a required select with an empty placeholder matches `:invalid` on load.
 
 `value` is `bind:value`-able: a string for a single select, an array of strings when `multiple` is set. The component renders no option of its own, so a placeholder is an `<option value="" disabled>` you write yourself.
+
+### `Figure`
+
+`Figure` is a `<figure>` carrying the `.rs-figure` block, so `class`, `id` and every `aria-*` attribute land on it. Put `rs-figure__media` on the image (or `<video>`, `<svg>`, or a `<picture>`'s `<img>`); without it the media is unstyled. The `caption` snippet renders a `<figcaption class="rs-figure__caption">` after the media. The figure is as wide as its media, so the caption wraps to fit, and media stops at 80% of the viewport height (`--rs-figure-media-max-block-size`).
+
+```svelte
+<Figure>
+  <img class="rs-figure__media" src="/pad.webp" width="1200" height="795" alt="A rocket on its launch pad at sunset." />
+  {#snippet caption()}
+    On the pad, March 2026. <cite>NASA</cite>
+  {/snippet}
+</Figure>
+```
 
 ### `Fieldset`
 

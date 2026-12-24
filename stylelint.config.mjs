@@ -34,7 +34,6 @@ export default {
     'packages/svelte/src/components/Card.svelte',
     'packages/svelte/src/components/Disclosure.svelte',
     'packages/svelte/src/components/Field.svelte',
-    'packages/svelte/src/components/Figure.svelte',
     'packages/svelte/src/components/Input.svelte',
     'packages/svelte/src/components/Label.svelte',
     'packages/svelte/src/components/Textarea.svelte',

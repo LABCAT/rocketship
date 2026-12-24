@@ -781,6 +781,38 @@ test('the Grid stories are a Default docs page, then Three Columns and Four Colu
   }
 })
 
+test('the Tooltip story is one Default docs page over two described buttons', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Tooltip.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Tooltip.stories.ts'])
+
+  const story = read(join(storiesDir, 'Tooltip.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Tooltip'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Tooltip story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+
+  const example = read(join(storiesDir, 'components', 'TooltipDefaultExample.svelte'))
+  assert.match(example, /<Button aria-describedby="tooltip-deploy">Deploy<\/Button>/)
+  assert.match(
+    example,
+    /<Button variant="secondary" aria-describedby="tooltip-rollback">Roll back<\/Button>/,
+  )
+  for (const id of ['tooltip-deploy', 'tooltip-rollback']) {
+    assert.match(example, new RegExp(`class="rs-tooltip__content" role="tooltip" id="${id}"`))
+  }
+  assert.equal((example.match(/<Tooltip>/g) ?? []).length, 2, 'each button has its own tooltip')
+
+  const page = read(join(storiesDir, 'components', 'TooltipDefault.svelte'))
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './TooltipDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<TooltipDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
 test('the Dialog story is one Default docs page over a closed, script-free alert dialog', () => {
   const files = readdirSync(storiesDir).filter((name) => /^Dialog.*\.stories\.ts$/.test(name))
   assert.deepEqual(files, ['Dialog.stories.ts'])
@@ -935,38 +967,6 @@ const shared = (list, other) => list.filter((entry) => other.includes(entry))
 
 // The wrappers lead Forms/. Astro's own order for these three is not compared.
 const wrappers = ['Label', 'Field', 'Fieldset']
-
-test('the Tooltip story is one Default docs page over two described buttons', () => {
-  const files = readdirSync(storiesDir).filter((name) => /^Tooltip.*\.stories\.ts$/.test(name))
-  assert.deepEqual(files, ['Tooltip.stories.ts'])
-
-  const story = read(join(storiesDir, 'Tooltip.stories.ts'))
-  assert.match(story, /title:\s*'Components\/Tooltip'/)
-  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Tooltip story must enable a11y')
-  assert.match(story, /export const Default: Story =/)
-  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
-
-  const example = read(join(storiesDir, 'components', 'TooltipDefaultExample.svelte'))
-  assert.match(example, /<Button aria-describedby="tooltip-deploy">Deploy<\/Button>/)
-  assert.match(
-    example,
-    /<Button variant="secondary" aria-describedby="tooltip-rollback">Roll back<\/Button>/,
-  )
-  for (const id of ['tooltip-deploy', 'tooltip-rollback']) {
-    assert.match(example, new RegExp(`class="rs-tooltip__content" role="tooltip" id="${id}"`))
-  }
-  assert.equal((example.match(/<Tooltip>/g) ?? []).length, 2, 'each button has its own tooltip')
-
-  const page = read(join(storiesDir, 'components', 'TooltipDefault.svelte'))
-  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
-  assert.ok(page.includes("import exampleSource from './TooltipDefaultExample.svelte?raw'"))
-  assert.ok(page.includes('<TooltipDefaultExample />'), 'the page renders the live example')
-  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
-  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
-    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
-    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
-  }
-})
 
 test('the Svelte host sorts its groups and shared components as the Astro host does', () => {
   const svelte = readSortOrder(sveltePreview)

@@ -25,8 +25,8 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
 | `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
-| `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
 | `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
+| `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -74,8 +74,8 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
 | `Popover`    | `children` snippet, `class`                                                                                                                         |
-| `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Tooltip`    | `children` snippet, `class`                                                                                                                         |
+| `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
@@ -189,21 +189,6 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
 </Popover>
 ```
 
-### `Dialog`
-
-`Dialog` is the browser's own `<dialog>` with the `.rs-dialog` block. It ships no JavaScript: a button with `command="show-modal"` and `commandfor` set to its `id` opens it as a modal, and the Escape key closes it. Put the closing buttons in a `<form method="dialog">`. Write the content yourself with `rs-dialog__title`, `rs-dialog__description`, `rs-dialog__actions` and `rs-dialog__close`. Set `role="alertdialog"` for a confirmation that interrupts.
-
-```svelte
-<Button command="show-modal" commandfor="delete-project">Delete project</Button>
-<Dialog id="delete-project" role="alertdialog" aria-labelledby="delete-project-title">
-  <h2 class="rs-dialog__title" id="delete-project-title">Delete Apollo?</h2>
-  <form class="rs-dialog__actions" method="dialog">
-    <Button type="submit" variant="secondary" value="cancel">Cancel</Button>
-    <Button type="submit" value="delete">Delete project</Button>
-  </form>
-</Dialog>
-```
-
 ### `Tooltip`
 
 `Tooltip` is a `<span class="rs-tooltip">` around the element you want to describe and its text. You write both: give the text the `rs-tooltip__content` class, `role="tooltip"` and an `id`, and set `aria-describedby` on the element to that `id`. If the tooltip is that element’s only name, use `aria-labelledby` instead.
@@ -218,6 +203,21 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
 ```
 
 CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it on the Escape key, so the component listens on `document`, with one set of listeners however many tooltips are on the page. Escape adds `rs-tooltip--dismissed`, and the tooltip opens again once the pointer and focus have both left it. Without JavaScript only Escape is lost.
+
+### `Dialog`
+
+`Dialog` is the browser's own `<dialog>` with the `.rs-dialog` block. It ships no JavaScript: a button with `command="show-modal"` and `commandfor` set to its `id` opens it as a modal, and the Escape key closes it. Put the closing buttons in a `<form method="dialog">`. Write the content yourself with `rs-dialog__title`, `rs-dialog__description`, `rs-dialog__actions` and `rs-dialog__close`. Set `role="alertdialog"` for a confirmation that interrupts.
+
+```svelte
+<Button command="show-modal" commandfor="delete-project">Delete project</Button>
+<Dialog id="delete-project" role="alertdialog" aria-labelledby="delete-project-title">
+  <h2 class="rs-dialog__title" id="delete-project-title">Delete Apollo?</h2>
+  <form class="rs-dialog__actions" method="dialog">
+    <Button type="submit" variant="secondary" value="cancel">Cancel</Button>
+    <Button type="submit" value="delete">Delete project</Button>
+  </form>
+</Dialog>
+```
 
 ### `Select`
 

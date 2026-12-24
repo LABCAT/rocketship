@@ -112,13 +112,13 @@ const storyFixtures = [
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
   { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
+  { label: 'TooltipDefault', file: 'TooltipDefault.svelte' },
+  { label: 'TooltipDefaultExample', file: 'TooltipDefaultExample.svelte' },
   { label: 'GridDefault', file: 'GridDefault.svelte' },
   { label: 'GridThree', file: 'GridThree.svelte' },
   { label: 'GridFour', file: 'GridFour.svelte' },
   { label: 'DialogDefault', file: 'DialogDefault.svelte' },
   { label: 'DialogDefaultExample', file: 'DialogDefaultExample.svelte' },
-  { label: 'TooltipDefault', file: 'TooltipDefault.svelte' },
-  { label: 'TooltipDefaultExample', file: 'TooltipDefaultExample.svelte' },
   { label: 'TypographyDefault', file: 'TypographyDefault.svelte' },
   { label: 'TypographyProse', file: 'TypographyProse.svelte' },
 ]
@@ -164,6 +164,7 @@ test('the story examples render without axe violations', async () => {
     'Input',
     'Label',
     'Popover',
+    'Tooltip',
     'Radio',
     'RadioGroup',
     'RangeInput',
@@ -172,7 +173,6 @@ test('the story examples render without axe violations', async () => {
     'Stack',
     'Table',
     'Textarea',
-    'Tooltip',
     'Typography',
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
@@ -183,9 +183,9 @@ test('the story examples render without axe violations', async () => {
     'ScrollDefaultExample',
     'TableDefaultExample',
     'PopoverDefaultExample',
+    'TooltipDefaultExample',
     'GridDefaultExample',
     'DialogDefaultExample',
-    'TooltipDefaultExample',
     'TypographyDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))

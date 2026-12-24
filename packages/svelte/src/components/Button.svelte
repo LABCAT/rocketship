@@ -45,13 +45,12 @@
 </script>
 
 {#if shouldRenderAsLink}
+  <!-- Spread last and only when disabled: an `undefined` attribute would delete the consumer's. -->
   <a
     {...attrs}
-    aria-disabled={disabled || undefined}
     class={classes}
     href={disabled ? undefined : href}
-    role={disabled ? 'link' : undefined}
-    tabindex={disabled ? -1 : undefined}
+    {...disabled ? { 'aria-disabled': true, role: 'link', tabindex: -1 } : {}}
   >
     {@render children?.()}
   </a>

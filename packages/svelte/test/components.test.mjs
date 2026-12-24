@@ -641,6 +641,26 @@ test('Button href alone decides the element, and a disabled link cannot be used'
   assert.ok(openingTag(asMarkup, 'button'), 'there is no as prop: without href it is a button')
 })
 
+test('Button keeps a consumer role, tabindex and aria-disabled on a link unless it is disabled', async () => {
+  const Button = await loadComponent('Button')
+  const props = { href: '/docs', role: 'menuitem', tabindex: -1, 'aria-disabled': 'false' }
+
+  const enabled = openingTag(renderMarkup(Button, props), 'a')
+  assert.match(enabled, /href="\/docs"/)
+  assert.match(enabled, /role="menuitem"/)
+  assert.match(enabled, /tabindex="-1"/)
+  assert.match(enabled, /aria-disabled="false"/)
+
+  const disabled = openingTag(
+    renderMarkup(Button, { ...props, tabindex: 0, disabled: true }),
+    'a',
+  )
+  assert.match(disabled, /role="link"/, 'the disabled state wins over a consumer role')
+  assert.match(disabled, /tabindex="-1"/, 'the disabled state wins over a consumer tabindex')
+  assert.match(disabled, /aria-disabled="true"/)
+  assert.doesNotMatch(disabled, /href=|menuitem/)
+})
+
 test('Button keeps the Astro style block inside :global, with fixed sizes', async () => {
   const lines = (block) =>
     block

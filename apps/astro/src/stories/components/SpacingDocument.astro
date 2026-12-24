@@ -33,43 +33,43 @@ const instanceOverrideExample = `/* your-theme.scss */
   <Typography as="article">
     <h1>Spacing</h1>
     <p>
-      Spacing in Rocketship is a token API: <code>--rs-space-*</code> custom properties on
-      <code>:root</code>. Components never hard-code gaps or padding, so you retune the whole
-      library by overriding those variables.
+      Spacing is a set of <code>--rs-space-*</code> variables on <code>:root</code>, from 4px to
+      40px. Every gap and padding in the library uses them, so changing one changes every component
+      that uses it:
     </p>
-    <p>The scale is a simple 4px-based ramp from 4px to 40px.</p>
     <pre><code>{overrideExample}</code></pre>
-    <p>Components keep using the same variable:</p>
+    <p>Components use the variable, never a pixel value:</p>
     <pre><code>{consumeExample}</code></pre>
     <p>
-      Components also expose opt-in override hooks named
-      <code>--rs-&lt;component&gt;-&lt;part&gt;-&lt;property&gt;</code>. These are never defined by the
-      library — set them anywhere in your own stylesheet, even on <code>:root</code>, and every
-      component picks them up:
+      To change just one component, set one of its CSS hooks instead. Each component’s page lists
+      its hooks:
     </p>
     <pre><code>{instanceOverrideExample}</code></pre>
-    <p>The tokens below are shown at their actual size.</p>
   </Typography>
 </Container>
 
 <Container>
   <Typography as="article">
     <h2>Scale</h2>
-    <p>Each bar is exactly as wide as its token.</p>
+    <p>Each bar is exactly as wide as its value.</p>
   </Typography>
 </Container>
 <Container padded>
   <Grid as="ul" columns={2}>
-    {spaces.map((space) => (
-      <Card as="li">
-        <div
-          style={`width: var(--rs-space-${space.name}); background: var(--rs-color-accent); border-radius: var(--rs-radius-sm); height: var(--rs-space-3); margin-block-end: var(--rs-space-2);`}
-          aria-hidden="true"
-        />
-        <h3 class="rs-card__title">Space {space.name}</h3>
-        <p class="rs-card__description">{space.value}</p>
-        <Typography slot="meta"><code>--rs-space-{space.name}</code></Typography>
-      </Card>
-    ))}
+    {
+      spaces.map((space) => (
+        <Card as="li">
+          <div
+            style={`width: var(--rs-space-${space.name}); background: var(--rs-color-accent); border-radius: var(--rs-radius-sm); height: var(--rs-space-3); margin-block-end: var(--rs-space-2);`}
+            aria-hidden="true"
+          />
+          <h3 class="rs-card__title">Space {space.name}</h3>
+          <p class="rs-card__description">{space.value}</p>
+          <Typography slot="meta">
+            <code>--rs-space-{space.name}</code>
+          </Typography>
+        </Card>
+      ))
+    }
   </Grid>
 </Container>

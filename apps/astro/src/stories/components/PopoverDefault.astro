@@ -1,13 +1,148 @@
 ---
-import Button from '@labcat2020/rocketship/components/Button'
 import Container from '@labcat2020/rocketship/components/Container'
-import Popover from '@labcat2020/rocketship/components/Popover'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
+import Stack from '@labcat2020/rocketship/components/Stack'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import PopoverDefaultExample from './PopoverDefaultExample.astro'
+import exampleSource from './PopoverDefaultExample.astro?raw'
+
+const attributes = [
+  {
+    name: 'id',
+    type: 'string',
+    default: '—',
+    description: 'HTML attribute. Set the button’s popovertarget to its id.',
+  },
+  {
+    name: 'popover',
+    type: "'auto' | 'manual' | 'hint'",
+    default: "'auto'",
+    description: 'HTML attribute. Set it to manual so only its button closes it.',
+  },
+  { name: 'class', type: 'string', default: '—', description: 'Added to the <div>.' },
+]
+
+const classes = [
+  { name: 'rs-popover__title', description: 'The heading. Pick the level that fits your page.' },
+  { name: 'rs-popover__description', description: 'Body text.' },
+]
+
+const hooks = [
+  { name: '--rs-popover-max-inline-size', default: '320px' },
+  { name: '--rs-popover-offset', default: '--rs-space-2' },
+  { name: '--rs-popover-bg', default: '--rs-color-surface-elevated' },
+  { name: '--rs-popover-border-width', default: '--rs-border-width-sm' },
+  { name: '--rs-popover-border-color', default: '--rs-color-border' },
+  { name: '--rs-popover-border-radius', default: '--rs-radius-md' },
+  { name: '--rs-popover-shadow', default: '--rs-shadow-md' },
+  { name: '--rs-popover-padding', default: '--rs-space-4' },
+  { name: '--rs-popover-gap', default: '--rs-space-2' },
+  { name: '--rs-popover-title-font-weight', default: '--rs-font-weight-semibold' },
+]
 ---
 
 <Container size="content" padded>
-  <Button variant="secondary" popovertarget="build-482">Build 482</Button>
-  <Popover id="build-482">
-    <h2 class="rs-popover__title">Build 482 passed</h2>
-    <p class="rs-popover__description">Finished in 3 minutes on main. All 214 tests passed.</p>
-  </Popover>
+  <Stack gap="large">
+    <Typography as="article">
+      <h1>Popover</h1>
+      <p>
+        A popover is a small panel that opens over the page when someone presses its button. It
+        closes when they press the Escape key or click anywhere else. It uses the HTML <code
+          >popover</code
+        > attribute, so there’s no script. In browsers that support it, the panel sits right under its
+        button. In others, it shows in the middle of the screen.
+      </p>
+    </Typography>
+
+    <PopoverDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="classes-caption"
+      ><Table
+        ><span slot="caption" id="classes-caption">Element classes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Class</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+  </Stack>
 </Container>

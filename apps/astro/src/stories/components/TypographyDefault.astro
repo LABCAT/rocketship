@@ -19,7 +19,7 @@ const attributes = [
     type: 'string',
     default: '—',
     description:
-      'Rendered as raw HTML in place of the slot, for Markdown or CMS output. Pass trusted HTML only.',
+      'Shown as raw HTML instead of the content you put inside, for Markdown or CMS output. Only pass HTML you trust.',
   },
   { name: 'class', type: 'string', default: '—', description: 'Added to the root element.' },
 ]
@@ -48,10 +48,10 @@ const hooks = [
     <Typography as="article">
       <h1>Typography</h1>
       <p>
-        Typography styles prose you don't write classes for: Markdown, CMS output, long-form pages.
-        Put the content inside it and headings, paragraphs, lists, links and code take the library's
-        look. Headings grow as their container widens. Components and your own classes inside it
-        keep their own styles.
+        Use the Typography component for content you can’t add classes to, like Markdown, CMS output
+        or long articles. Put the content inside it and the headings, paragraphs, lists, links and
+        code get the library’s styles. Headings get bigger as the container gets wider. Components
+        inside it, and anything with your own classes, keep their own styles.
       </p>
     </Typography>
 

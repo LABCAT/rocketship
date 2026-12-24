@@ -11,14 +11,12 @@ import exampleSource from './DisclosureAccordionExample.astro?raw'
     <Typography as="article">
       <h1>Accordion</h1>
       <p>
-        An accordion is a set of disclosures that keeps one open at a time. Give each disclosure the
-        same <code>name</code>: opening one closes the others. The browser does this, so there is no
-        accordion component and no script.
+        An accordion is a group of Disclosure components where only one is open at a time. Add the
+        same{' '}
+        <code>name</code> attribute to each one, and opening one closes the others. The browser does this,
+        so there is no Accordion component and no script.
       </p>
-      <p>
-        A heading above the set names it. Summaries are buttons, so screen readers list and tab
-        through them.
-      </p>
+      <p>Add a heading above the group to name it.</p>
     </Typography>
 
     <DisclosureAccordionExample />

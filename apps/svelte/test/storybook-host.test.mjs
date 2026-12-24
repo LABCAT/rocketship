@@ -583,55 +583,43 @@ test('the Field stories live in one file exporting Default, Disabled and Snippet
   )
 })
 
-test('the Input and Textarea variants each share one story file with a11y enabled', () => {
-  for (const [component, variants] of [
-    ['Input', ['Default', 'Sizes', 'States']],
-    ['Textarea', ['Default', 'Sizes', 'States']],
-  ]) {
+test('the Input and Textarea stories are each one Default docs page over its example', () => {
+  for (const component of ['Input', 'Textarea']) {
     const files = readdirSync(storiesDir).filter((name) =>
       new RegExp(`^${component}.*\\.stories\\.ts$`).test(name),
     )
-    assert.deepEqual(
-      files,
-      [`${component}.stories.ts`],
-      `all ${component} variants belong in ${component}.stories.ts`,
-    )
+    assert.deepEqual(files, [`${component}.stories.ts`])
 
     const source = read(join(storiesDir, `${component}.stories.ts`))
     assert.match(source, new RegExp(`title:\\s*'Forms/${component}'`))
-    assert.match(
-      source,
-      /a11y:\s*\{\s*disable:\s*false\s*\}/,
-      `the ${component} stories must enable a11y`,
-    )
-    for (const variant of variants) {
-      assert.match(
-        source,
-        new RegExp(`export const ${variant}: Story =`),
-        `${component}.stories.ts must export the ${variant} variant`,
-      )
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/)
+    assert.deepEqual(source.match(/export const \w+: Story/g), ['export const Default: Story'])
+
+    const page = storyComponent(`${component}Default`)
+    const example = `${component}DefaultExample`
+    assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+    assert.ok(page.includes(`import exampleSource from './${example}.svelte?raw'`))
+    assert.ok(page.includes(`<${example} />`), 'the page renders the live example')
+    assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+    for (const id of ['props-caption', 'hooks-caption']) {
+      assert.ok(page.includes(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+      assert.ok(page.includes(`<span id="${id}">`))
     }
+    assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)|\bslot\b/i)
   }
 })
 
-test('the Input and Textarea stories compose Field and Label rather than a bare control', () => {
+test('the Input and Textarea examples show the states together, each control labelled', () => {
   for (const component of ['Input', 'Textarea']) {
-    const defaultStory = read(join(storiesDir, 'components', `${component}Default.svelte`))
-    assert.match(
-      defaultStory,
-      /<Field\b/,
-      `the ${component} default story must show the Field composition`,
-    )
-    assert.match(
-      defaultStory,
-      /<Label\b|label="/,
-      `the ${component} default story must give its controls a label`,
-    )
-    assert.match(
-      defaultStory,
-      /bind:value=/,
-      `the ${component} default story must exercise bind:value`,
-    )
+    const example = storyComponent(`${component}DefaultExample`)
+    const controls = example.match(new RegExp(`<${component}\\b`, 'g'))
+    assert.equal(controls?.length, 3, 'default, error and disabled')
+    assert.equal(example.match(/<Field>/g)?.length, 3)
+    assert.equal(example.match(/<Label for=/g)?.length, 3)
+    assert.match(example, /aria-invalid="true"\s*aria-describedby="[\w-]+-error"/)
+    assert.match(example, /<p class="rs-field__error" id="[\w-]+-error">/)
+    assert.match(example, /\sdisabled\b/)
+    assert.doesNotMatch(example, /(?<![-\w])(size=|invalid[\s=/>])/)
   }
 })
 

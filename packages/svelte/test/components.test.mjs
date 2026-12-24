@@ -2696,23 +2696,21 @@ test('Input and Textarea are exported from the barrel, as subpaths, with their p
     input,
     /export type InputType = 'text' \| 'email' \| 'password' \| 'number' \| 'search' \| 'url' \| 'tel'/,
   )
-  assert.match(input, /export type InputSize = 'sm' \| 'md' \| 'lg'/)
-
-  const textarea = loadComponentSource('Textarea')
-  assert.match(textarea, /export type TextareaSize = 'sm' \| 'md' \| 'lg'/)
 })
 
-test('Input renders .rs-input with the default text type and one size modifier', async () => {
+test('Input renders .rs-input alone, with the default text type', async () => {
   const Input = await loadComponent('Input')
 
-  const bare = classList(renderMarkup(Input), 'input')
-  assert.deepEqual(bare, ['rs-input', 'rs-input--md'], 'the default size is md')
+  assert.deepEqual(classList(renderMarkup(Input), 'input'), ['rs-input'])
   assert.match(openingTag(renderMarkup(Input), 'input'), /type="text"/, 'the default type is text')
+})
 
-  for (const size of ['sm', 'md', 'lg']) {
-    const classes = classList(renderMarkup(Input, { size }), 'input')
-    assert.deepEqual(classes, ['rs-input', `rs-input--${size}`])
-  }
+test('Input has one size, so the native size attribute passes through', async () => {
+  const Input = await loadComponent('Input')
+
+  const markup = renderMarkup(Input, { size: 8 })
+  assert.match(openingTag(markup, 'input'), /size="8"/)
+  assert.deepEqual(classList(markup, 'input'), ['rs-input'], 'size adds no modifier')
 })
 
 test('Input renders every supported native input type', async () => {
@@ -2728,69 +2726,28 @@ test('Input renders every supported native input type', async () => {
   }
 })
 
-test('Input invalid raises aria-invalid and the invalid class, but an explicit attribute wins', async () => {
-  const Input = await loadComponent('Input')
+test('Input and Textarea derive their invalid modifier from aria-invalid alone', async () => {
+  for (const [name, tag] of [
+    ['Input', 'input'],
+    ['Textarea', 'textarea'],
+  ]) {
+    const Component = await loadComponent(name)
+    const block = `rs-${tag}`
 
-  const invalid = openingTag(renderMarkup(Input, { invalid: true }), 'input')
-  assert.match(invalid, /aria-invalid="true"/)
-  assert.ok(
-    classList(renderMarkup(Input, { invalid: true }), 'input').includes('rs-input--invalid'),
-    'the invalid state must add the modifier',
-  )
+    for (const value of [true, 'true']) {
+      const markup = renderMarkup(Component, { 'aria-invalid': value })
+      assert.deepEqual(classList(markup, tag), [block, `${block}--invalid`])
+      assert.match(openingTag(markup, tag), /aria-invalid="true"/)
+    }
 
-  const valid = openingTag(renderMarkup(Input), 'input')
-  assert.doesNotMatch(valid, /aria-invalid/, 'a valid control must not announce aria-invalid')
-  assert.ok(
-    !classList(renderMarkup(Input), 'input').includes('rs-input--invalid'),
-    'a valid control must not carry the invalid modifier',
-  )
+    for (const value of [undefined, false, 'false', 'spelling', 'grammar']) {
+      const markup = renderMarkup(Component, { 'aria-invalid': value })
+      assert.deepEqual(classList(markup, tag), [block], `${value} is not painted as an error`)
+    }
 
-  const overridden = renderMarkup(Input, { invalid: true, 'aria-invalid': 'false' })
-  assert.match(
-    openingTag(overridden, 'input'),
-    /aria-invalid="false"/,
-    'an explicit aria-invalid must win over the invalid prop',
-  )
-  assert.ok(
-    !classList(overridden, 'input').includes('rs-input--invalid'),
-    'the modifier must follow the effective aria-invalid, not the prop alone',
-  )
-})
-
-test('Textarea renders .rs-textarea with one size modifier', async () => {
-  const Textarea = await loadComponent('Textarea')
-
-  const bare = classList(renderMarkup(Textarea), 'textarea')
-  assert.deepEqual(bare, ['rs-textarea', 'rs-textarea--md'], 'the default size is md')
-
-  for (const size of ['sm', 'md', 'lg']) {
-    const classes = classList(renderMarkup(Textarea, { size }), 'textarea')
-    assert.deepEqual(classes, ['rs-textarea', `rs-textarea--${size}`])
+    assert.doesNotMatch(openingTag(renderMarkup(Component), tag), /aria-invalid/)
+    assert.doesNotMatch(loadComponentSource(name), /\binvalid\??:/, `${name} has no invalid prop`)
   }
-})
-
-test('Textarea invalid raises aria-invalid and the invalid class, but an explicit attribute wins', async () => {
-  const Textarea = await loadComponent('Textarea')
-
-  assert.match(
-    openingTag(renderMarkup(Textarea, { invalid: true }), 'textarea'),
-    /aria-invalid="true"/,
-  )
-  assert.ok(
-    classList(renderMarkup(Textarea, { invalid: true }), 'textarea').includes(
-      'rs-textarea--invalid',
-    ),
-    'the invalid state must add the modifier',
-  )
-  assert.doesNotMatch(
-    openingTag(renderMarkup(Textarea), 'textarea'),
-    /aria-invalid/,
-    'a valid textarea must not announce aria-invalid',
-  )
-
-  const overridden = renderMarkup(Textarea, { invalid: true, 'aria-invalid': 'false' })
-  assert.match(openingTag(overridden, 'textarea'), /aria-invalid="false"/)
-  assert.ok(!classList(overridden, 'textarea').includes('rs-textarea--invalid'))
 })
 
 test('the controls spread native attributes and compose a consumer class with the block', async () => {
@@ -2811,7 +2768,6 @@ test('the controls spread native attributes and compose a consumer class with th
   assert.match(input, /autocomplete="email"/)
   assert.deepEqual(classList(renderMarkup(Input, { class: 'consumer-class' }), 'input'), [
     'rs-input',
-    'rs-input--md',
     'consumer-class',
   ])
 
@@ -2823,7 +2779,6 @@ test('the controls spread native attributes and compose a consumer class with th
   assert.match(textarea, /placeholder="Notes"/)
   assert.deepEqual(classList(renderMarkup(Textarea, { class: 'consumer-class' }), 'textarea'), [
     'rs-textarea',
-    'rs-textarea--md',
     'consumer-class',
   ])
 })
@@ -2873,6 +2828,21 @@ test('bind:value round-trips for Textarea in both directions', async () => {
   instance.write('rewritten by the parent')
   flushSync()
   assert.equal(element.value, 'rewritten by the parent', 'a parent update must reach the element')
+})
+
+test('an unset value binds, and typing writes it back', async () => {
+  const { window, instance, flushSync, input, textarea } = await mountControlFixture(
+    `<Input bind:value={text} />
+  <Textarea bind:value={notes} />`,
+    `let text = $state<string>()
+  let notes = $state<string>()
+  export const read = () => [text, notes]`,
+  )
+
+  typeInto(window, input(), 'a name')
+  typeInto(window, textarea(), 'a note')
+  flushSync()
+  assert.deepEqual(instance.read(), ['a name', 'a note'])
 })
 
 test('the invalid state Field derives from its error reaches the Input control', async () => {
@@ -3032,49 +3002,25 @@ test('a disabled Field disables a Textarea control too', async () => {
   assert.equal(target.querySelector('textarea').disabled, true)
 })
 
-test('Input and Textarea styles compile through the shared barrel with container queries', async () => {
-  const input = await compileStyleBlock(styleBlockOf('Input'))
-  for (const selector of [
-    '.rs-input',
-    '.rs-input--sm',
-    '.rs-input--md',
-    '.rs-input--lg',
-    '.rs-input--invalid',
+test('Input and Textarea styles compile through the shared barrel and match the Astro rule blocks', async () => {
+  for (const [name, block] of [
+    ['Input', 'rs-input'],
+    ['Textarea', 'rs-textarea'],
   ]) {
-    assert.ok(input.includes(selector), `compiled Input CSS must contain ${selector}`)
-  }
-  assert.match(
-    input,
-    /@container\s*\(min-width:\s*500px\)/,
-    'Input must restate its type scale at the sm container query',
-  )
-  assert.ok(
-    !/@media\s*\(min-width/.test(input),
-    'Input sizes with container queries, so it must not use viewport min-width media queries',
-  )
-  assert.match(
-    input,
-    /var\(--rs-input-bg, var\(--rs-color-surface,/,
-    'the invalid modifier keeps the opt-in hook over the token over the literal',
-  )
+    assertPortsAstroStyle(name)
+    const css = await compileStyleBlock(styleBlockOf(name))
 
-  const textarea = await compileStyleBlock(styleBlockOf('Textarea'))
-  for (const selector of [
-    '.rs-textarea',
-    '.rs-textarea--sm',
-    '.rs-textarea--md',
-    '.rs-textarea--lg',
-    '.rs-textarea--invalid',
-  ]) {
-    assert.ok(textarea.includes(selector), `compiled Textarea CSS must contain ${selector}`)
+    assert.ok(css.includes(`.${block}--invalid`), `compiled ${name} CSS must have the modifier`)
+    assert.match(css, /font:\s*inherit/, 'text controls inherit the page typeface and size')
+    assert.ok(
+      !/@media\s*\(min-width|@container/.test(css),
+      `${name} has one size, so it takes no size query`,
+    )
+    assert.ok(
+      !/--(sm|md|lg)\b|font-family|:hover|:invalid|transition/.test(css),
+      `${name} has no size steps, typeface, hover, :invalid styling or transition`,
+    )
   }
-  assert.match(
-    textarea,
-    /resize:\s*var\(--rs-textarea-resize,\s*vertical\)/,
-    'the resize default is a token hook, so a consumer can override it',
-  )
-  assert.match(textarea, /@container\s*\(min-width:\s*500px\)/)
-  assert.ok(!/@media\s*\(min-width/.test(textarea), 'Textarea must not use viewport media queries')
 })
 
 test('Select is exported from the barrel and as a subpath like the Astro package', () => {

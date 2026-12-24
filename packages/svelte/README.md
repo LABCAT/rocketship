@@ -72,8 +72,8 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
 | `Popover`    | `children` snippet, `class`                                                                                                                         |
-| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
-| `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
+| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `value` (`bind:value`), `aria-invalid`, `class`                             |
+| `Textarea`   | `value` (`bind:value`), `aria-invalid`, `class`                                                                                                     |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
 | `Figure`     | `as` (`figure`, `div`), `variant` (`default`, `bordered`), `captionAlign` (`start`, `center`), `caption`, `captionSlot` snippet, `class`            |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
@@ -117,7 +117,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 </Field>
 ```
 
-Both controls also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height. A `Field` error flows into the control's `aria-invalid` and its modifier, so the styling follows the error text Field renders.
+Both controls also work standalone. Each has one size and inherits the page's font. The error state comes only from `aria-invalid="true"`, which adds `rs-input--invalid` or `rs-textarea--invalid`; there is no `invalid` prop. `Textarea` takes its starting text from `value`, not from content between its tags. Spacing, borders and colours change through the `--rs-input-*` and `--rs-textarea-*` hooks.
 
 ### `Button`
 

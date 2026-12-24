@@ -1022,3 +1022,60 @@ test('the Range Input story shows min/max, a step with a value output, an error 
     'RangeInputStates must not carry story-only styles or non-Rocketship classes',
   )
 })
+
+test('the Button stories mirror the Astro files: a Default docs page and a Sizes aspect', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Button.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), ['Button.sizes.stories.ts', 'Button.stories.ts'])
+
+  for (const [file, exportName, component] of [
+    ['Button.stories.ts', 'Default', 'ButtonDefault'],
+    ['Button.sizes.stories.ts', 'Sizes', 'ButtonSizes'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Base\/Button'/, `${file} keeps the Base/Button title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.ok(
+      source.includes(`import ${component} from './components/${component}.svelte'`),
+      `${file} must render ${component}`,
+    )
+    assert.deepEqual(
+      [...source.matchAll(/export const (\w+)/g)].map((match) => match[1]),
+      [exportName],
+      `${file} shows one aspect, so it exports ${exportName} only`,
+    )
+  }
+})
+
+test('the Button docs page shows its example, the example source and the API tables', () => {
+  const page = read(join(storiesDir, 'components', 'ButtonDefault.svelte'))
+  const example = read(join(storiesDir, 'components', 'ButtonDefaultExample.svelte'))
+
+  assert.match(page, /<ButtonDefaultExample \/>/, 'the example renders live')
+  assert.match(
+    page,
+    /import exampleSource from '\.\/ButtonDefaultExample\.svelte\?raw'/,
+    'Usage shows the exact source that renders',
+  )
+  assert.equal((page.match(/<Scroll\b/g) ?? []).length, 2, 'each API table sits in a Scroll')
+  for (const caption of ['props-caption', 'hooks-caption']) {
+    assert.ok(page.includes(`aria-labelledby="${caption}"`), `${caption} names its region`)
+    assert.ok(page.includes(`id="${caption}"`), `${caption} is written on the caption`)
+  }
+
+  assert.match(example, /variant="danger"/, 'the example shows the danger variant')
+  assert.match(example, /<Button disabled>/, 'the example shows a disabled button')
+  assert.match(example, /href="[^"]+" disabled/, 'the example shows a disabled link')
+  assert.doesNotMatch(example, /\bas=/, 'href alone makes a link')
+})
+
+test('the Button Sizes story shows every variant at the three fixed sizes', () => {
+  const sizes = read(join(storiesDir, 'components', 'ButtonSizes.svelte'))
+
+  assert.match(sizes, /<Container size="content" padded>/, 'one content Container')
+  for (const size of ['small', 'medium', 'large']) {
+    assert.ok(sizes.includes(`size: '${size}' as const`), `the story shows ${size}`)
+  }
+  for (const variant of ['secondary', 'ghost', 'danger']) {
+    assert.ok(sizes.includes(`variant="${variant}"`), `each size shows ${variant}`)
+  }
+})

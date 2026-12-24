@@ -104,6 +104,9 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ButtonDefault', file: 'ButtonDefault.svelte' },
+  { label: 'ButtonDefaultExample', file: 'ButtonDefaultExample.svelte' },
+  { label: 'ButtonSizes', file: 'ButtonSizes.svelte' },
   { label: 'TableDefault', file: 'TableDefault.svelte' },
   { label: 'TableStriped', file: 'TableStriped.svelte' },
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
@@ -137,6 +140,7 @@ test('the story examples render without axe violations', async () => {
   for (const name of [
     'Accordion',
     'Alert',
+    'Button',
     'Card',
     'Checkbox',
     'Container',
@@ -161,7 +165,7 @@ test('the story examples render without axe violations', async () => {
   }
 
   // Docs pages render their example, so the examples are linked the same way.
-  for (const name of ['ScrollDefaultExample', 'TableDefaultExample']) {
+  for (const name of ['ButtonDefaultExample', 'ScrollDefaultExample', 'TableDefaultExample']) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }
 

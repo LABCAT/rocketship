@@ -242,9 +242,21 @@ CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it
     <Button type="submit" value="delete">Delete project</Button>
   </form>
 </Dialog>
-```
 
-### `Select`
+### `Menu`
+
+`Menu` is a menu component with a trigger button and a popover panel containing selectable items. Items with `aria-disabled="true"` are skipped by keyboard navigation (arrow keys, Home, End) and cannot be focused or activated via Space, Enter, or click. The menu trigger button ignores Ctrl, Alt, or Meta key combinations with ArrowUp/ArrowDown so these system shortcuts are not swallowed.
+
+```svelte
+<Menu>
+  <button slot="trigger">Open menu</button>
+  <div>
+    <div>Item 1</div>
+    <div aria-disabled="true">Disabled item</div>
+    <div>Item 2</div>
+  </div>
+</Menu>
+```
 
 `Select` is one native `<select>` with the `.rs-select` block, so `class`, `id` and every `aria-*` attribute land on the control itself. It takes its options through the `children` snippet, plain `<option>` and `<optgroup>` included. There is no custom listbox, so keyboard, screen-reader and mobile behaviour are the platform's.
 

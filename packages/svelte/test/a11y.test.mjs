@@ -53,7 +53,14 @@ const cache = join(packageRoot, 'node_modules', '.cache', 'rocketship-svelte-a11
  * them into the compiled siblings in the same directory.
  */
 const compileToCache = async (name, source) => {
-  const normalised = source.replace(
+  // Docs pages import their example's source with Vite's `?raw`, which Node cannot load, so
+  // the text is inlined as the string Vite would hand over.
+  const inlined = source.replace(
+    /import (\w+) from '\.\/([A-Za-z0-9_]+\.svelte)\?raw'/g,
+    (_, binding, file) =>
+      `const ${binding} = ${JSON.stringify(readFileSync(join(storiesDir, file), 'utf8')).replace(/<\//g, '<\\/')}`,
+  )
+  const normalised = inlined.replace(
     /@labcat2020\/rocketship-svelte\/components\/([A-Za-z0-9_]+)/g,
     './$1.svelte',
   )
@@ -72,6 +79,7 @@ const compileToCache = async (name, source) => {
 }
 
 const storyFixtures = [
+  { label: 'CardDefault', file: 'CardDefault.svelte' },
   { label: 'DisclosureDefault', file: 'DisclosureDefault.svelte' },
   { label: 'DisclosureSnippets', file: 'DisclosureSnippets.svelte' },
   { label: 'AccordionMultiple', file: 'AccordionMultiple.svelte' },
@@ -122,6 +130,12 @@ test('the axe harness reports real violations', async () => {
 })
 
 test('the story examples render without axe violations', async () => {
+  // The Card docs page renders its example, so the example is linked like a component.
+  await compileToCache(
+    'CardDefaultExample',
+    readFileSync(join(storiesDir, 'CardDefaultExample.svelte'), 'utf8'),
+  )
+
   // Components must be on disk before the stories that import them are linked.
   for (const name of [
     'Accordion',
@@ -134,6 +148,7 @@ test('the story examples render without axe violations', async () => {
     'Fieldset',
     'Figure',
     'FileInput',
+    'Grid',
     'Input',
     'Label',
     'Radio',

@@ -56,9 +56,9 @@ Storybook is the docs site, so a component story is a docs page, like the Founda
 
 - Each story file exports one story and shows one aspect.
 - A second aspect (sizes, gaps) is a second file: `<Name>.<aspect>.stories.tsx` exporting `<Aspect>`, wrapper `<Name><Aspect>`.
-- States are not aspects. Disabled, required and error examples sit beside the default in the same story.
+- States are not aspects. Disabled, required and error examples sit beside the default in the same story. Label is the exception: `Required and optional` is its own story, because one form can't show both ways of marking fields.
 - A component's first story is `Default`, its docs page. Its variants and states sit together in that page's example.
-- A second aspect is named for what it shows: `Sizes`, `Gaps`, `Set`.
+- A second aspect is named for what it shows: `Sizes`, `Gaps`, `Set`, `Required and optional`.
 
 ## Content
 

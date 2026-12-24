@@ -26,13 +26,11 @@ import Stack from '@labcat2020/rocketship/components/Stack'
       min={0}
       max={100}
       step={25}
-      value={25}
+      value={75}
       aria-invalid="true"
       aria-describedby="range-rollout-error"
     />
-    <p class="rs-field__error" id="range-rollout-error">
-      Rollout can't go below the 50% already released.
-    </p>
+    <p class="rs-field__error" id="range-rollout-error">You need approval to go above 50%.</p>
   </Field>
   <Field>
     <Label for="range-retention">Log retention in days</Label>

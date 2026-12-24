@@ -22,8 +22,14 @@ import Stack from '@labcat2020/rocketship/components/Stack'
     </Select>
   </Field>
   <Field>
-    <Label for="select-plan">Billing plan</Label>
-    <Select id="select-plan" name="plan" aria-invalid="true" aria-describedby="select-plan-error">
+    <Label for="select-plan" required>Billing plan</Label>
+    <Select
+      id="select-plan"
+      name="plan"
+      required
+      aria-invalid="true"
+      aria-describedby="select-plan-error"
+    >
       <option value="" disabled selected>Choose a plan</option>
       <option value="starter">Starter</option>
       <option value="growth">Growth</option>

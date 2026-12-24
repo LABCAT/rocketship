@@ -1,27 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/svelte'
-import TypographyExample from './components/TypographyExample.svelte'
+import TypographyDefault from './components/TypographyDefault.svelte'
 
 const meta = {
   title: 'Base/Typography',
-  component: TypographyExample,
+  component: TypographyDefault,
   parameters: {
     a11y: { disable: false },
   },
-  argTypes: {
-    aspect: {
-      control: 'select',
-      options: ['headings', 'text'],
-    },
-  },
-} satisfies Meta<typeof TypographyExample>
+} satisfies Meta<typeof TypographyDefault>
 
 export default meta
-type Story = StoryObj<typeof TypographyExample>
+type Story = StoryObj<typeof meta>
 
-export const Headings: Story = {
-  args: { aspect: 'headings' },
-}
-
-export const Text: Story = {
-  args: { aspect: 'text' },
-}
+export const Default: Story = {}

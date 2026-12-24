@@ -1122,6 +1122,47 @@ test('the Range Input story shows min/max, a step with a value output, an error 
   )
 })
 
+test('the Typography stories mirror the Astro files: the Default docs page and the Prose specimen', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Typography.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), ['Typography.prose.stories.ts', 'Typography.stories.ts'])
+
+  for (const [file, exportName, component] of [
+    ['Typography.stories.ts', 'Default', 'TypographyDefault'],
+    ['Typography.prose.stories.ts', 'Prose', 'TypographyProse'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Base\/Typography'/, `${file} keeps the Astro title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.match(source, new RegExp(`from '\\./components/${component}\\.svelte'`))
+    assert.match(source, new RegExp(`export const ${exportName}: Story =`))
+    assert.equal((source.match(/export const /g) ?? []).length, 1, `${file} exports one story`)
+  }
+})
+
+test('the Typography docs page prints the source of the example it renders', () => {
+  const page = read(join(storiesDir, 'components', 'TypographyDefault.svelte'))
+
+  assert.match(page, /import TypographyDefaultExample from '\.\/TypographyDefaultExample\.svelte'/)
+  assert.match(page, /from '\.\/TypographyDefaultExample\.svelte\?raw'/)
+  assert.match(page, /<TypographyDefaultExample \/>/)
+  assert.match(page, /role="region"\s+aria-labelledby="usage-heading"/)
+  for (const caption of ['props-caption', 'hooks-caption']) {
+    assert.match(
+      page,
+      new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${caption}">`),
+      'API tables overflow a phone, so each sits in a named Scroll',
+    )
+    assert.match(page, new RegExp(`<span id="${caption}">`))
+  }
+})
+
+test('the Prose story makes its scrolling code block a focusable, named region', () => {
+  const prose = read(join(storiesDir, 'components', 'TypographyProse.svelte'))
+
+  assert.match(prose, /<pre tabindex="0" role="region" aria-labelledby="request-shape-label">/)
+  assert.match(prose, /<p id="request-shape-label">/)
+})
+
 test('the Button stories mirror the Astro files: a Default docs page and a Sizes aspect', () => {
   const files = readdirSync(storiesDir).filter((name) => /^Button.*\.stories\.ts$/.test(name))
   assert.deepEqual(files.sort(), ['Button.sizes.stories.ts', 'Button.stories.ts'])

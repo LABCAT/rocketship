@@ -252,40 +252,47 @@ test('the Scroll and Table docs pages show the example, its source and the API t
   }
 })
 
-test('the Figure variants share one story file with a11y enabled', () => {
-  const figureStories = readdirSync(storiesDir).filter((name) =>
-    /^Figure.*\.stories\.ts$/.test(name),
-  )
-  assert.deepEqual(
-    figureStories,
-    ['Figure.stories.ts'],
-    'all Figure variants belong in Figure.stories.ts',
-  )
-
-  const story = read(join(storiesDir, 'Figure.stories.ts'))
-  assert.match(story, /title:\s*'Components\/Figure'/)
-  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Figure stories must enable a11y')
-  for (const variant of ['Default', 'Bordered', 'Caption', 'CaptionAlign']) {
-    assert.match(
-      story,
-      new RegExp(`export const ${variant}: Story =`),
-      `Figure.stories.ts must export the ${variant} variant`,
-    )
+test('the Figure stories are a Default docs page and a Portrait aspect', () => {
+  const stories = readdirSync(storiesDir).filter((name) => /^Figure.*\.stories\.ts$/.test(name))
+  assert.deepEqual(stories.sort(), ['Figure.portrait.stories.ts', 'Figure.stories.ts'])
+  for (const [file, name] of [
+    ['Figure.stories.ts', 'Default'],
+    ['Figure.portrait.stories.ts', 'Portrait'],
+  ]) {
+    const story = read(join(storiesDir, file))
+    assert.match(story, /title:\s*'Components\/Figure'/)
+    assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.deepEqual(story.match(/export const \w+/g), [`export const ${name}`])
   }
-})
-
-test('the Figure stories cover every caption state, including no caption at all', () => {
-  const caption = read(join(storiesDir, 'components', 'FigureCaption.svelte'))
-  const align = read(join(storiesDir, 'components', 'FigureCaptionAlign.svelte'))
-
-  assert.match(caption, /captionSlot/, 'one Figure story must exercise the caption snippet')
-  assert.match(
-    caption,
-    /<Figure\s*>/,
-    'the caption story must include a Figure with no caption at all',
+  assert.deepEqual(
+    readdirSync(join(storiesDir, 'components'))
+      .filter((name) => name.startsWith('Figure'))
+      .sort(),
+    ['FigureDefault.svelte', 'FigureDefaultExample.svelte', 'FigurePortrait.svelte'],
   )
-  assert.match(align, /captionAlign="start"/, 'the align story must show the start alignment')
-  assert.match(align, /captionAlign="center"/, 'the align story must show the center alignment')
+
+  const page = storyComponent('FigureDefault')
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import FigureDefaultExample from './FigureDefaultExample.svelte'"))
+  assert.ok(page.includes("import exampleSource from './FigureDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<FigureDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'snippets-caption', 'classes-caption', 'hooks-caption']) {
+    assert.ok(
+      page.includes(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`),
+      `the ${id} table scrolls in a named region`,
+    )
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+
+  for (const name of ['FigureDefaultExample', 'FigurePortrait']) {
+    const example = storyComponent(name)
+    assert.match(example, /<img\s+class="rs-figure__media"/)
+    assert.match(example, /\{#snippet caption\(\)\}[\s\S]*<cite>NASA/)
+    const [, file] = example.match(/src="\/story-assets\/([^"]+)"/)
+    assert.ok(existsSync(join(storiesDir, 'assets', file)), `${file} is served to the story`)
+  }
+  assert.match(mainTs, /staticDirs:.*'\.\.\/src\/stories\/assets'.*'\/story-assets'/)
 })
 
 test('the Astro host is left unchanged', () => {

@@ -2,126 +2,58 @@
   import type { Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
 
-  export type FigureTag = 'figure' | 'div'
-  export type FigureVariant = 'default' | 'bordered'
-  export type FigureCaptionAlign = 'start' | 'center'
-
   type Props = {
-    as?: FigureTag
-    variant?: FigureVariant
-    captionAlign?: FigureCaptionAlign
-    caption?: string
     class?: string
-    captionSlot?: Snippet
+    caption?: Snippet
     children?: Snippet
   } & HTMLAttributes<HTMLElement>
 
-  let {
-    as = 'figure',
-    variant = 'default',
-    captionAlign = 'start',
-    caption,
-    class: className = '',
-    captionSlot,
-    children,
-    ...attrs
-  }: Props = $props()
+  let { class: className = '', caption, children, ...attrs }: Props = $props()
 
-  const hasCaptionText = $derived(Boolean(caption?.trim()))
-  const hasCaption = $derived(hasCaptionText || Boolean(captionSlot))
-
-  // `<figcaption>` is only valid inside `<figure>`, so the `div` root pairs the caption
-  // with `role="note"` instead of rendering an orphaned caption element.
-  const isFigure = $derived(as === 'figure')
-
-  const classes = $derived(
-    ['rs-figure', variant === 'bordered' ? 'rs-figure--bordered' : undefined, className]
-      .filter(Boolean)
-      .join(' '),
-  )
-
-  const captionClasses = $derived(
-    ['rs-figure__caption', captionAlign === 'center' ? 'rs-figure__caption--center' : undefined]
-      .filter(Boolean)
-      .join(' '),
-  )
+  const classes = $derived(['rs-figure', className].filter(Boolean).join(' '))
 </script>
 
-<svelte:element this={as} {...attrs} class={classes}>
-  <div class="rs-figure__media">
-    {@render children?.()}
-  </div>
-  {#if hasCaption}
-    <svelte:element
-      this={isFigure ? 'figcaption' : 'div'}
-      class={captionClasses}
-      role={isFigure ? undefined : 'note'}
-    >
-      {#if hasCaptionText}{caption}{/if}{#if captionSlot}{@render captionSlot()}{/if}
-    </svelte:element>
+<figure {...attrs} class={classes}>
+  {@render children?.()}
+  {#if caption}
+    <figcaption class="rs-figure__caption">
+      {@render caption()}
+    </figcaption>
   {/if}
-</svelte:element>
+</figure>
 
 <style lang="scss">
   @use '@labcat2020/rocketship/styles/mixins' as *;
 
   :global {
+    /// The figure is as wide as its media, so the caption sits under the image rather than
+    /// across the column.
     .rs-figure {
-      container-name: rs-component;
-      container-type: inline-size;
       display: flex;
       flex-direction: column;
-      gap: var(--rs-figure-gap, var(--rs-space-3, 12px));
-      margin-block: 0 var(--rs-text-spacing-bottom, 16px);
-      margin-inline: 0;
+      gap: var(--rs-figure-gap, #{rs-token(space-3)});
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      margin: 0;
 
+      /// Only max sizes are set, so the aspect ratio holds: no upscaling, and a tall image stops
+      /// at 80% of the viewport without cropping.
       &__media {
-        border-radius: var(--rs-figure-media-radius, var(--rs-radius-md, 10px));
         display: block;
-        overflow: hidden;
-
-        :is(img, picture, video, canvas, svg) {
-          display: block;
-          height: auto;
-          max-width: 100%;
-          width: 100%;
-        }
-
-        table {
-          margin-bottom: 0;
-          width: 100%;
-        }
+        inline-size: auto;
+        block-size: auto;
+        max-inline-size: 100%;
+        max-block-size: var(--rs-figure-media-max-block-size, 80svh);
+        border-radius: var(--rs-figure-media-radius, #{rs-token(radius-md)});
       }
 
-      // Only the bordered variant frames the media, so the border is declared on the
-      // modifier and the default variant stays unframed.
-      &--bordered .rs-figure__media {
-        border: var(--rs-figure-media-border-width, var(--rs-border-width-sm, 1px)) solid
-          var(--rs-figure-media-border-color, var(--rs-color-border, #c8d2eb));
-      }
-
+      /// `contain: inline-size` keeps a long caption from widening the figure, so it wraps to the
+      /// media's width.
       &__caption {
-        color: var(--rs-figure-caption-color, var(--rs-color-muted, #4f5b7d));
-        font-family: var(
-          --rs-font-family-sans,
-          'Inter',
-          'Segoe UI',
-          Roboto,
-          Helvetica,
-          Arial,
-          sans-serif
-        );
-        font-size: var(--rs-figure-caption-font-size, var(--rs-font-size-sm, #{to-rem(14)}));
-        line-height: var(--rs-figure-caption-line-height, var(--rs-line-height-base, 1.45));
+        color: var(--rs-figure-caption-color, #{rs-token(color-muted)});
+        contain: inline-size;
+        margin: 0;
         text-align: start;
-
-        @include container-query-up($rs-cq-sm) {
-          font-size: var(--rs-figure-caption-font-size-sm, var(--rs-font-size-sm, #{to-rem(14)}));
-        }
-
-        &--center {
-          text-align: center;
-        }
       }
     }
   }

@@ -50,6 +50,7 @@ export default {
             'Alert',
             'Disclosure',
             ['Default', 'Accordion'],
+            'Popover',
           ],
         ],
       },

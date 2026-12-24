@@ -79,6 +79,7 @@ const compileToCache = async (name, source) => {
 }
 
 const storyFixtures = [
+  { label: 'CardDefault', file: 'CardDefault.svelte' },
   { label: 'DisclosureDefault', file: 'DisclosureDefault.svelte' },
   { label: 'DisclosureSnippets', file: 'DisclosureSnippets.svelte' },
   { label: 'AccordionMultiple', file: 'AccordionMultiple.svelte' },
@@ -144,6 +145,12 @@ test('the axe harness reports real violations', async () => {
 })
 
 test('the story examples render without axe violations', async () => {
+  // The Card docs page renders its example, so the example is linked like a component.
+  await compileToCache(
+    'CardDefaultExample',
+    readFileSync(join(storiesDir, 'CardDefaultExample.svelte'), 'utf8'),
+  )
+
   // Components must be on disk before the stories that import them are linked.
   for (const name of [
     'Accordion',

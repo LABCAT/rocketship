@@ -704,36 +704,43 @@ test('packages/svelte exports Button and its types from the barrel', () => {
   assert.match(barrel, /export type \* from '\.\/components\/Button\.svelte'/)
 })
 
-test('Card renders the block plus body/content wrappers and no media band by default', async () => {
+test('Card is a div by default with one body wrapper and no empty media or meta', async () => {
   const Card = await loadComponent('Card')
 
   const markup = renderMarkup(Card, { children: snippet('<p>Body</p>') })
 
-  assert.deepEqual(classList(markup, 'article'), ['rs-card'])
-  assert.ok(markup.includes('rs-card__body'), 'Card always renders the body wrapper')
-  assert.ok(markup.includes('rs-card__content'), 'Card always renders the content wrapper')
-  assert.ok(!markup.includes('rs-card__media'), 'Card omits the media band when media is absent')
+  assert.deepEqual(classList(markup, 'div'), ['rs-card'])
+  assert.ok(!openingTag(markup, 'article'), 'Card must not claim to be an article by default')
+  assert.match(markup, /<div class="rs-card__body">(?:<!--.*?-->)*<p>Body<\/p>/)
+  assert.equal((markup.match(/<div\b/g) ?? []).length, 2, 'the root and the body, nothing else')
+  assert.ok(!markup.includes('rs-card__media'), 'Card omits media when the snippet is absent')
   assert.ok(!markup.includes('rs-card__meta'), 'Card omits the meta row when meta is absent')
 })
 
-test('Card renders media and meta wrappers only when their snippets are provided', async () => {
+test('Card renders media first with no wrapper and meta last inside the body', async () => {
   const Card = await loadComponent('Card')
+  const media = snippet('<img class="rs-card__media" alt="" src="x.png" />')
 
-  const mediaMarkup = renderMarkup(Card, { media: snippet('<img alt="" src="x.png" />') })
-  assert.ok(mediaMarkup.includes('rs-card__media'), 'media snippet renders the media band')
-  assert.match(mediaMarkup, /<img[^>]*src="x\.png"/)
+  const mediaMarkup = renderMarkup(Card, { media })
+  assert.equal((mediaMarkup.match(/<div\b/g) ?? []).length, 2, 'media gets no wrapper')
+  assert.equal((mediaMarkup.match(/rs-card__media/g) ?? []).length, 1)
 
   const metaMarkup = renderMarkup(Card, { meta: snippet('<span>Tag</span>') })
   assert.ok(metaMarkup.includes('rs-card__meta'), 'meta snippet renders the meta row')
-  assert.ok(!metaMarkup.includes('rs-card__media'), 'a meta-only card keeps the media band off')
+  assert.ok(!metaMarkup.includes('rs-card__media'), 'a meta-only card has no media')
 
   const fullMarkup = renderMarkup(Card, {
-    media: snippet('<img alt="" src="x.png" />'),
+    media,
     meta: snippet('<span>Tag</span>'),
     children: snippet('<p>Body</p>'),
   })
-  assert.ok(fullMarkup.indexOf('rs-card__media') < fullMarkup.indexOf('rs-card__body'))
-  assert.ok(fullMarkup.indexOf('rs-card__body') < fullMarkup.indexOf('rs-card__meta'))
+  const order = ['rs-card__media', 'rs-card__body', '<p>Body</p>', 'rs-card__meta']
+  const positions = order.map((part) => fullMarkup.indexOf(part))
+  assert.ok(!positions.includes(-1), 'every part renders')
+  assert.deepEqual(
+    positions,
+    [...positions].sort((x, y) => x - y),
+  )
 })
 
 test('Card as and class mirror the Astro component and spread native attributes', async () => {
@@ -755,14 +762,30 @@ test('Card styles compile through the shared barrel and keep every Astro selecto
     '.rs-card',
     '.rs-card__media',
     '.rs-card__body',
-    '.rs-card__content',
     '.rs-card__meta',
     '.rs-card__title',
     '.rs-card__description',
-    '.rs-card__token',
+    '.rs-card__link',
+    '.rs-card__link::after',
+    '.rs-card__link:focus-visible::after',
   ]) {
     assert.ok(css.includes(selector), `compiled Card CSS must contain ${selector}`)
   }
+
+  for (const removed of ['rs-card__content', 'rs-card__token']) {
+    assert.ok(!css.includes(removed), `compiled Card CSS must not contain ${removed}`)
+  }
+  assert.match(css, /\.rs-card__body\s*\{[^}]*flex:\s*1 1 auto/, 'the body grows')
+  assert.match(
+    css,
+    /\.rs-card__meta\s*\{[^}]*margin-block-start:\s*auto/,
+    'meta pins to the bottom',
+  )
+  assert.match(
+    css,
+    /\.rs-card__link:focus-visible::after\s*\{[^}]*outline-offset:\s*-2px/,
+    'the focus ring is inset',
+  )
 })
 
 test('Grid renders .rs-grid with exactly the column modifier for each column count', async () => {

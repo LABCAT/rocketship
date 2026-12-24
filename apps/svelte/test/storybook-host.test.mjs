@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -293,6 +293,38 @@ test('the Astro host is left unchanged', () => {
   assert.match(astroPkg.scripts.storybook, /6006\b/, 'the Astro host keeps port 6006')
   const astroMain = read(join(repoRoot, 'apps', 'astro', '.storybook', 'main.ts'))
   assert.match(astroMain, /@storybook-astro\/framework/, 'the Astro host keeps its framework')
+})
+
+test('the Card story is one Default docs page showing linked image cards in a list', () => {
+  const stories = readdirSync(storiesDir).filter((name) => /^Card.*\.stories\.ts$/.test(name))
+  assert.deepEqual(stories, ['Card.stories.ts'], 'Card has no second story')
+
+  const story = read(join(storiesDir, 'Card.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Card'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Card story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+
+  const page = read(join(storiesDir, 'components', 'CardDefault.svelte'))
+  assert.ok(page.includes("import CardDefaultExample from './CardDefaultExample.svelte'"))
+  assert.ok(page.includes("import exampleSource from './CardDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<CardDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'snippets-caption', 'classes-caption', 'hooks-caption']) {
+    assert.ok(
+      page.includes(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`),
+      `the ${id} table scrolls in a named region`,
+    )
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+
+  const example = read(join(storiesDir, 'components', 'CardDefaultExample.svelte'))
+  assert.match(example, /<Grid as="ul">/)
+  assert.equal((example.match(/<Card as="li">/g) ?? []).length, 2)
+  assert.equal((example.match(/class="rs-card__link"/g) ?? []).length, 2, 'one link per card')
+  for (const [, file] of example.matchAll(/src="\/story-assets\/([^"]+)"/g)) {
+    assert.ok(existsSync(join(storiesDir, 'assets', file)), `${file} is served to the story`)
+  }
+  assert.match(mainTs, /staticDirs:.*'\.\.\/src\/stories\/assets'.*'\/story-assets'/)
 })
 
 test('the Checkbox and Radio stories mirror the Astro States and Set stories', () => {
@@ -922,7 +954,6 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     .filter((name) => /title:\s*'Forms\//.test(read(join(storiesDir, name))))
     .sort()
   assert.deepEqual(forms, Object.keys(expected).sort(), 'Forms/ holds the form controls only')
-
 })
 
 /** The top-level group names of a sort order, without their nested lists. */

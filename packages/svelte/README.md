@@ -65,7 +65,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `class`             |
 | `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
-| `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
+| `Card`       | `as` (`div`, `article`, `section`, `li`), `media` snippet, `meta` snippet, `children` snippet, `class`                                              |
 | `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
 | `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                     |
 | `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
@@ -136,6 +136,21 @@ Both controls also work standalone. `invalid` raises `aria-invalid` and applies 
 ```
 
 The sizes are fixed: `small` is 32px tall, `medium` is the height of a text input and `large` is 48px with bigger text. The defaults, `primary` and `medium`, emit no modifier class.
+
+### `Card`
+
+`Card` is a panel that is a `div` by default: use `as="li"` for a set of cards in `<Grid as="ul">`, and `as="article"` for a card that stands alone. The `media` snippet renders first, edge to edge, with no wrapper, so write `rs-card__media` on the element yourself. The `children` snippet holds `rs-card__title` and `rs-card__description`, and the `meta` snippet sits at the bottom. A clickable card has one link, `rs-card__link`, inside the title, and it covers the whole card.
+
+```svelte
+<Card>
+  {#snippet media()}
+    <img class="rs-card__media" src="/build.webp" alt="" width="1200" height="675" />
+  {/snippet}
+  <h2 class="rs-card__title"><a class="rs-card__link" href="/builds/482">Build 482</a></h2>
+  <p class="rs-card__description">Deployed to production.</p>
+  {#snippet meta()}<time datetime="2026-03-30">30 March 2026</time>{/snippet}
+</Card>
+```
 
 ### `Alert`
 

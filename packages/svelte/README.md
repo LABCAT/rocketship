@@ -159,6 +159,18 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
 </Stack>
 ```
 
+### `Grid`
+
+`Grid` lays out cards or other content in equal columns. It has one column, then two from 500px; `columns={3}` or `columns={4}` adds the third or fourth from 700px. It measures its container, not the screen, so place it inside a `Container`. Render it as `ul` or `ol` to get list semantics, and it adds `role="list"` so Safari/VoiceOver keep them despite `list-style: none`. Set `--rs-grid-gap` to change the space between items.
+
+```svelte
+<Grid as="ul" columns={3}>
+  <li>Production</li>
+  <li>Staging</li>
+  <li>Preview</li>
+</Grid>
+```
+
 ### `Popover`
 
 `Popover` is a `<div popover="auto">` with the `.rs-popover` block and no role. It ships no JavaScript: a button with `popovertarget` set to its `id` opens and closes it, and the Escape key or a click outside closes it. Write the content yourself with `rs-popover__title` and `rs-popover__description`. Pass `popover="manual"` so only its button closes it. In browsers with CSS anchor positioning the panel sits under its button; elsewhere it shows in the middle of the screen.

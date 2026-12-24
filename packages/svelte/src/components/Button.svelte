@@ -2,14 +2,12 @@
   import type { Snippet } from 'svelte'
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements'
 
-  export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+  export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
   export type ButtonSize = 'small' | 'medium' | 'large'
-  export type ButtonTag = 'button' | 'a'
 
   type NativeButtonType = 'button' | 'submit' | 'reset'
 
   type Props = {
-    as?: ButtonTag
     href?: string
     variant?: ButtonVariant
     size?: ButtonSize
@@ -21,7 +19,6 @@
     HTMLAnchorAttributes
 
   let {
-    as = 'button',
     href,
     variant = 'primary',
     size = 'medium',
@@ -32,11 +29,19 @@
     ...attrs
   }: Props = $props()
 
-  const classes = $derived(
-    ['rs-button', `rs-button--${variant}`, `rs-button--${size}`, className].filter(Boolean).join(' '),
-  )
+  const shouldRenderAsLink = $derived(Boolean(href))
 
-  const shouldRenderAsLink = $derived(as === 'a' || Boolean(href))
+  const classes = $derived(
+    [
+      'rs-button',
+      variant !== 'primary' ? `rs-button--${variant}` : undefined,
+      size !== 'medium' ? `rs-button--${size}` : undefined,
+      shouldRenderAsLink && disabled ? 'rs-button--disabled' : undefined,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  )
 </script>
 
 {#if shouldRenderAsLink}
@@ -44,14 +49,14 @@
     {...attrs}
     aria-disabled={disabled || undefined}
     class={classes}
-    href={disabled ? undefined : (href ?? '#')}
+    href={disabled ? undefined : href}
     role={disabled ? 'link' : undefined}
     tabindex={disabled ? -1 : undefined}
   >
     {@render children?.()}
   </a>
 {:else}
-  <button {...attrs} class={classes} disabled={disabled} type={type}>
+  <button {...attrs} class={classes} {disabled} {type}>
     {@render children?.()}
   </button>
 {/if}
@@ -61,73 +66,52 @@
 
   :global {
     .rs-button {
-      all: unset;
       --rs-button-bg: #{rs-token(color-accent)};
       --rs-button-color: #{rs-token(color-accent-contrast)};
       --rs-button-border-color: #{rs-token(color-accent)};
-      --rs-button-border-width: var(--rs-border-width, 1px);
-      --rs-button-border-radius: var(--rs-radius-pill, 999px);
-      --rs-button-font-size: var(--rs-font-size-sm, #{to-rem(14)});
-      --rs-button-font-weight: var(--rs-font-weight-semibold, 600);
-      --rs-button-line-height: var(--rs-line-height-tight, 1.2);
-      --rs-button-padding-inline: var(--rs-space-3, 12px);
-      --rs-button-min-height: 36px;
-      --rs-button-gap: var(--rs-space-2, 8px);
-      --rs-button-focus-ring-color: var(--rs-color-focus-ring, #296dff);
-      // Size values that lived on :root until the Astro Button review (decision 135) moved them out.
-      --rs-button-font-size-sm: #{to-rem(14)};
-      --rs-button-font-size-md: #{to-rem(16)};
-      --rs-button-font-size-lg: #{to-rem(20)};
-      --rs-button-min-height-sm: 34px;
-      --rs-button-min-height-md: 40px;
-      --rs-button-min-height-lg: 48px;
-      --rs-button-padding-inline-sm: var(--rs-space-3);
-      --rs-button-padding-inline-md: var(--rs-space-4);
-      --rs-button-padding-inline-lg: var(--rs-space-6);
-      --rs-button-font-size-sm-cq: #{to-rem(16)};
-      --rs-button-font-size-md-cq: #{to-rem(18)};
-      --rs-button-font-size-lg-cq: #{to-rem(24)};
-      --rs-button-min-height-sm-cq: 40px;
-      --rs-button-min-height-md-cq: 44px;
-      --rs-button-min-height-lg-cq: 52px;
-      --rs-button-padding-inline-sm-cq: var(--rs-space-4);
-      --rs-button-padding-inline-md-cq: var(--rs-space-5);
-      --rs-button-padding-inline-lg-cq: var(--rs-space-7);
+      --rs-button-border-width: #{rs-token(border-width-sm)};
+      --rs-button-hover-bg: #{rs-token(color-accent-hover)};
+      --rs-button-hover-border-color: #{rs-token(color-accent-hover)};
+      --rs-button-font-size: 100%;
+      /// Medium lines up with Input: one line of `line-height-base` text, `space-2` above and
+      /// below, and a 1px edge.
+      --rs-button-min-block-size: calc(
+        #{rs-token(line-height-base)} * 1em + 2 * #{rs-token(space-2)} + 2 *
+          #{rs-token(border-width-sm)}
+      );
+      --rs-button-padding-inline: #{rs-token(space-4)};
+      --rs-button-duration: var(--rs-button-transition-duration, #{rs-token(transition-fast)});
+      all: unset;
       box-sizing: border-box;
       align-items: center;
+      display: inline-flex;
+      gap: var(--rs-button-gap, #{rs-token(space-2)});
+      justify-content: center;
+      min-block-size: var(--rs-button-min-block-size);
+      padding-inline: var(--rs-button-padding-inline);
       background: var(--rs-button-bg);
       border: var(--rs-button-border-width) solid var(--rs-button-border-color);
-      border-radius: var(--rs-button-border-radius);
+      border-radius: var(--rs-button-border-radius, #{rs-token(radius-pill)});
       color: var(--rs-button-color);
       cursor: pointer;
-      display: inline-flex;
-      font-family: var(
-        --rs-font-family-sans,
-        'Inter',
-        'Segoe UI',
-        Roboto,
-        Helvetica,
-        Arial,
-        sans-serif
-      );
       font-size: var(--rs-button-font-size);
-      font-weight: var(--rs-button-font-weight);
-      gap: var(--rs-button-gap);
-      justify-content: center;
-      line-height: var(--rs-button-line-height);
-      min-height: var(--rs-button-min-height);
-      padding-block: 8px;
-      padding-inline: var(--rs-button-padding-inline);
+      font-weight: var(--rs-button-font-weight, #{rs-token(font-weight-semibold)});
+      line-height: #{rs-token(line-height-tight)};
       text-decoration: none;
       transition:
-        background-color var(--rs-transition-fast, 140ms) ease,
-        border-color var(--rs-transition-fast, 140ms) ease,
-        color var(--rs-transition-fast, 140ms) ease,
-        opacity var(--rs-transition-fast, 140ms) ease;
+        background-color var(--rs-button-duration) ease,
+        border-color var(--rs-button-duration) ease,
+        color var(--rs-button-duration) ease,
+        opacity var(--rs-button-duration) ease;
       white-space: nowrap;
 
+      @media (prefers-reduced-motion: reduce) {
+        --rs-button-duration: 0s;
+      }
+
       &:hover {
-        filter: brightness(1.08);
+        --rs-button-bg: var(--rs-button-hover-bg);
+        --rs-button-border-color: var(--rs-button-hover-border-color);
       }
 
       &:active {
@@ -135,71 +119,62 @@
       }
 
       &:focus-visible {
-        outline: 2px solid var(--rs-button-focus-ring-color);
+        outline: 2px solid #{rs-token(color-focus-ring)};
         outline-offset: 2px;
       }
 
       &:disabled,
-      &[aria-disabled='true'] {
-        cursor: not-allowed;
+      &--disabled {
         opacity: 0.55;
         pointer-events: none;
       }
 
       &--secondary {
-        --rs-button-bg: var(--rs-color-surface, #ffffff);
+        --rs-button-bg: #{rs-token(color-surface)};
         --rs-button-border-color: #{rs-token(color-accent-text)};
-        --rs-button-border-width: var(--rs-border-width-md, 2px);
+        --rs-button-border-width: #{rs-token(border-width-md)};
         --rs-button-color: #{rs-token(color-accent-text)};
-
-        &:hover {
-          filter: none;
-          --rs-button-bg: var(--rs-color-surface-elevated, #eef2ff);
-          --rs-button-border-color: var(--rs-color-link-hover, #173ea8);
-          --rs-button-color: var(--rs-color-link-hover, #173ea8);
-        }
+        --rs-button-hover-bg: color-mix(
+          in srgb,
+          #{rs-token(color-accent)} 10%,
+          #{rs-token(color-surface)}
+        );
+        --rs-button-hover-border-color: #{rs-token(color-accent-text)};
       }
 
       &--ghost {
         --rs-button-bg: transparent;
         --rs-button-border-color: transparent;
-        --rs-button-border-width: var(--rs-border-width-md, 2px);
+        --rs-button-border-width: #{rs-token(border-width-md)};
         --rs-button-color: #{rs-token(color-accent-text)};
+        --rs-button-hover-bg: color-mix(in srgb, #{rs-token(color-accent)} 10%, transparent);
+        --rs-button-hover-border-color: transparent;
+      }
 
-        &:hover {
-          filter: none;
-          --rs-button-bg: var(--rs-color-surface-elevated, #eef2ff);
-        }
+      /// Outline in both schemes: the dark danger red is too pale for a readable solid fill, so the
+      /// light scheme matches it. Only existing tokens.
+      &--danger {
+        --rs-button-bg: #{rs-token(color-surface)};
+        --rs-button-color: #{rs-token(color-fg)};
+        --rs-button-border-color: #{rs-token(color-danger-accent)};
+        --rs-button-border-width: #{rs-token(border-width-md)};
+        --rs-button-hover-bg: color-mix(
+          in srgb,
+          #{rs-token(color-danger-accent)} 10%,
+          #{rs-token(color-surface)}
+        );
+        --rs-button-hover-border-color: #{rs-token(color-danger-accent)};
       }
 
       &--small {
-        --rs-button-font-size: var(--rs-button-font-size-sm);
-        --rs-button-min-height: var(--rs-button-min-height-sm);
-        --rs-button-padding-inline: var(--rs-button-padding-inline-sm);
-      }
-
-      &--medium {
-        --rs-button-font-size: var(--rs-button-font-size-md);
-        --rs-button-min-height: var(--rs-button-min-height-md);
-        --rs-button-padding-inline: var(--rs-button-padding-inline-md);
+        --rs-button-min-block-size: 32px;
+        --rs-button-padding-inline: #{rs-token(space-3)};
       }
 
       &--large {
-        --rs-button-font-size: var(--rs-button-font-size-lg);
-        --rs-button-min-height: var(--rs-button-min-height-lg);
-        --rs-button-padding-inline: var(--rs-button-padding-inline-lg);
-      }
-
-      @include container-query-up($rs-cq-sm) {
-        --rs-button-font-size-sm: var(--rs-button-font-size-sm-cq);
-        --rs-button-font-size-md: var(--rs-button-font-size-md-cq);
-        --rs-button-font-size-lg: var(--rs-button-font-size-lg-cq);
-        --rs-button-min-height-sm: var(--rs-button-min-height-sm-cq);
-        --rs-button-min-height-md: var(--rs-button-min-height-md-cq);
-        --rs-button-min-height-lg: var(--rs-button-min-height-lg-cq);
-        --rs-button-padding-inline-sm: var(--rs-button-padding-inline-sm-cq);
-        --rs-button-padding-inline-md: var(--rs-button-padding-inline-md-cq);
-        --rs-button-padding-inline-lg: var(--rs-button-padding-inline-lg-cq);
+        --rs-button-font-size: #{rs-token(font-size-lg)};
+        --rs-button-min-block-size: 48px;
+        --rs-button-padding-inline: #{rs-token(space-6)};
       }
     }
   }

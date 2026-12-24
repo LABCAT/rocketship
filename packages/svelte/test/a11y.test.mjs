@@ -53,10 +53,14 @@ const cache = join(packageRoot, 'node_modules', '.cache', 'rocketship-svelte-a11
  * them into the compiled siblings in the same directory.
  */
 const compileToCache = async (name, source) => {
-  const normalised = source.replace(
-    /@labcat2020\/rocketship-svelte\/components\/([A-Za-z0-9_]+)/g,
-    './$1.svelte',
-  )
+  const normalised = source
+    .replace(/@labcat2020\/rocketship-svelte\/components\/([A-Za-z0-9_]+)/g, './$1.svelte')
+    // A docs page shows its example's source through Vite's `?raw`, so inline the file here.
+    .replace(
+      /import (\w+) from '\.\/(\w+\.svelte)\?raw'/g,
+      (_, binding, file) =>
+        `const ${binding} = ${JSON.stringify(readFileSync(join(storiesDir, file), 'utf8')).replaceAll('</', '<\\/')}`,
+    )
   const { code } = await preprocess(normalised, vitePreprocess(), { filename: `${name}.svelte` })
   const { js } = compile(code, { generate: 'client', filename: `${name}.svelte` })
   const rewritten = js.code
@@ -97,6 +101,9 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ButtonDefault', file: 'ButtonDefault.svelte' },
+  { label: 'ButtonDefaultExample', file: 'ButtonDefaultExample.svelte' },
+  { label: 'ButtonSizes', file: 'ButtonSizes.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -126,6 +133,7 @@ test('the story examples render without axe violations', async () => {
   for (const name of [
     'Accordion',
     'Alert',
+    'Button',
     'Card',
     'Checkbox',
     'Container',
@@ -139,12 +147,20 @@ test('the story examples render without axe violations', async () => {
     'Radio',
     'RadioGroup',
     'RangeInput',
+    'Scroll',
     'Select',
     'Stack',
+    'Table',
     'Textarea',
+    'Typography',
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
   }
+
+  await compileToCache(
+    'ButtonDefaultExample',
+    readFileSync(join(storiesDir, 'ButtonDefaultExample.svelte'), 'utf8'),
+  )
 
   const failures = []
   for (const { label, file } of storyFixtures) {

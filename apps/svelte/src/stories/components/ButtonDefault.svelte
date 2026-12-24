@@ -66,12 +66,13 @@
 
     <Typography as="article">
       <h2 id="usage-heading">Usage</h2>
+      <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <pre tabindex="0" role="region" aria-labelledby="usage-heading"><code>{exampleSource}</code
         ></pre>
     </Typography>
 
-    <Scroll tabindex={0} role="region" aria-labelledby="props-caption">
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption">
       <Table>
         {#snippet caption()}<span id="props-caption">Props and attributes</span>{/snippet}
         <thead>
@@ -99,7 +100,7 @@
       </Table>
     </Scroll>
 
-    <Scroll tabindex={0} role="region" aria-labelledby="hooks-caption">
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption">
       <Table>
         {#snippet caption()}<span id="hooks-caption">CSS hooks</span>{/snippet}
         <thead>

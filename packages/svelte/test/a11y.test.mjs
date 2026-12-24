@@ -104,6 +104,8 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ContainerDefault', file: 'ContainerDefault.svelte' },
+  { label: 'ContainerSizes', file: 'ContainerSizes.svelte' },
   { label: 'ButtonDefault', file: 'ButtonDefault.svelte' },
   { label: 'ButtonDefaultExample', file: 'ButtonDefaultExample.svelte' },
   { label: 'ButtonSizes', file: 'ButtonSizes.svelte' },

@@ -750,6 +750,41 @@ test('the Fieldset story mirrors the Astro story: one Default example per decisi
   }
 })
 
+test('the Container stories mirror the Astro files: a docs page and one Sizes comparison', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Container.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), ['Container.sizes.stories.ts', 'Container.stories.ts'])
+
+  for (const [file, exportName] of [
+    ['Container.stories.ts', 'Default'],
+    ['Container.sizes.stories.ts', 'Sizes'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Base\/Container'/, `${file} keeps the Base/Container title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.deepEqual(
+      [...source.matchAll(/export const (\w+)/g)].map((match) => match[1]),
+      [exportName],
+      `${file} shows one aspect`,
+    )
+  }
+
+  const docs = read(join(storiesDir, 'components', 'ContainerDefault.svelte'))
+  assert.match(docs, /<Container size="content" padded>/, 'the docs page is one content Container')
+  assert.match(docs, /<h2 id="usage-heading">Usage<\/h2>/)
+  for (const prop of ['size', 'padded', 'flush', 'as', 'class']) {
+    assert.ok(docs.includes(`name: '${prop}'`), `the props table lists ${prop}`)
+  }
+  assert.equal(
+    (docs.match(/<Scroll tabindex="0" role="region" aria-labelledby=/g) ?? []).length,
+    2,
+    'each API table scrolls inside a named region',
+  )
+
+  const sizes = read(join(storiesDir, 'components', 'ContainerSizes.svelte'))
+  assert.equal((sizes.match(/<Container\b/g) ?? []).length, 4, 'four sibling Containers')
+  assert.match(sizes, /<Container size="full" padded flush>/)
+})
+
 test('the Popover story is one Default docs page over a closed, script-free example', () => {
   const files = readdirSync(storiesDir).filter((name) => /^Popover.*\.stories\.ts$/.test(name))
   assert.deepEqual(files, ['Popover.stories.ts'])

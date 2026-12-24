@@ -25,6 +25,7 @@
     "./components/Card": "./src/components/Card.svelte",
     "./components/Checkbox": "./src/components/Checkbox.svelte",
     "./components/Container": "./src/components/Container.svelte",
+    "./components/Dialog": "./src/components/Dialog.svelte",
     "./components/Disclosure": "./src/components/Disclosure.svelte",
     "./components/Field": "./src/components/Field.svelte",
     "./components/FileInput": "./src/components/FileInput.svelte",

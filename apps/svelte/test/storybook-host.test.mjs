@@ -123,125 +123,103 @@ test('the Table stories mirror the Astro files: one aspect each, a11y enabled', 
   }
 })
 
-test('the Table story wrappers use the reviewed classes, without the removed props', () => {
-  const defaultStory = read(join(storiesDir, 'components', 'TableDefault.svelte'))
-  const stripedStory = read(join(storiesDir, 'components', 'TableStriped.svelte'))
+const storyComponent = (name) => read(join(storiesDir, 'components', `${name}.svelte`))
 
-  for (const [name, source, striped] of [
-    ['TableDefault', defaultStory, false],
-    ['TableStriped', stripedStory, true],
+test('the Table examples use the reviewed classes, without the removed props', () => {
+  for (const [name, striped] of [
+    ['TableDefaultExample', false],
+    ['TableStriped', true],
   ]) {
-    assert.match(source, /<Container size="content" padded>/, `${name} sits in one Container`)
-    assert.match(source, /<Stack>/, `${name} is spaced by Stack, never by Container`)
-    assert.match(
-      source,
-      /\{#snippet caption\(\)\}/,
-      `${name} names the table with the caption snippet`,
-    )
+    const source = storyComponent(name)
+    assert.match(source, /\{#snippet caption\(\)\}/, `${name} names the table with the snippet`)
     assert.equal(
       /<Table striped>/.test(source),
       striped,
       `${name} must ${striped ? '' : 'not '}set the striped prop`,
     )
-    assert.match(
-      source,
-      /class="rs-table__column-header/,
-      `${name} writes the header element class`,
-    )
-    assert.match(
-      source,
-      /rs-table__column-header--numeric/,
-      `${name} marks numeric columns on their header`,
-    )
-    assert.match(
-      source,
-      /class="rs-table__row-header"/,
-      `${name} writes the row-header element class`,
-    )
+    assert.match(source, /class="rs-table__column-header/, `${name} writes the header class`)
+    assert.match(source, /rs-table__column-header--numeric/, `${name} marks numeric headers`)
+    assert.match(source, /class="rs-table__row-header"/, `${name} writes the row-header class`)
     assert.match(source, /rs-table__cell--numeric/, `${name} marks numeric cells`)
-    assert.match(source, /class="rs-table__body-row"/, `${name} writes the body-row element class`)
+    assert.match(source, /class="rs-table__body-row"/, `${name} writes the body-row class`)
     assert.doesNotMatch(source, /rs-table-holder/, 'the reviewed Table renders no holder')
     assert.doesNotMatch(source, /\bcompact\b|\bhover\b/, 'compact and hover are not props')
-    assert.ok(
-      !/<style[\s>]/.test(source) && !/class="(?!rs-)/.test(source),
-      `${name} must not carry story-only styles or non-Rocketship classes`,
-    )
   }
 
-  assert.match(defaultStory, /rs-table__foot-row/, 'the default story shows a totals row')
-  assert.match(
-    defaultStory,
-    /<th class="rs-table__row-header" scope="row">Total<\/th>/,
-    'the totals row names itself through a row header',
-  )
-  assert.ok(
-    (stripedStory.match(/class="rs-table__body-row"/g) ?? []).length >= 3,
-    'the striped story needs alternating rows for the stripe to show',
-  )
+  const example = storyComponent('TableDefaultExample')
+  assert.match(example, /rs-table__foot-row/, 'the default example shows a totals row')
+  assert.match(example, /<th class="rs-table__row-header" scope="row">Total<\/th>/)
+
+  const striped = storyComponent('TableStriped')
+  assert.match(striped, /<Container size="content" padded>/, 'Striped sits in one Container')
+  assert.match(striped, /<Stack>/, 'Striped is spaced by Stack')
+  assert.ok((striped.match(/class="rs-table__body-row"/g) ?? []).length >= 3)
 })
 
-test('the Scroll stories share the Base/Scroll title with one story per axis', () => {
+test('the Scroll stories share the Base/Scroll title, Default first and then Vertical', () => {
   const files = readdirSync(storiesDir).filter((name) => /^Scroll.*\.stories\.ts$/.test(name))
   assert.deepEqual(files.sort(), ['Scroll.stories.ts', 'Scroll.vertical.stories.ts'])
 
-  for (const file of files) {
+  for (const [file, exportName, component] of [
+    ['Scroll.stories.ts', 'Default', 'ScrollDefault'],
+    ['Scroll.vertical.stories.ts', 'Vertical', 'ScrollVertical'],
+  ]) {
     const source = read(join(storiesDir, file))
     assert.match(source, /title:\s*'Base\/Scroll'/, `${file} keeps the Base/Scroll title`)
     assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.match(
+      source,
+      new RegExp(`import ${component} from '\\./components/${component}\\.svelte'`),
+    )
+    assert.match(source, new RegExp(`export const ${exportName}: Story =`))
+    assert.equal((source.match(/export const /g) ?? []).length, 1, `${file} exports one story`)
   }
-
-  assert.match(
-    read(join(storiesDir, 'Scroll.stories.ts')),
-    /export const Horizontal: Story =/,
-    'the sideways story exports Horizontal, as the Astro story does',
-  )
-  assert.match(
-    read(join(storiesDir, 'Scroll.vertical.stories.ts')),
-    /export const Vertical: Story =/,
-    'the vertical story exports Vertical, as the Astro story does',
-  )
 })
 
-test('every Scroll story makes and names its region, as the a11y rules require', () => {
-  for (const file of ['ScrollHorizontal.svelte', 'ScrollVertical.svelte']) {
-    const source = read(join(storiesDir, 'components', file))
-    assert.match(source, /<Container size="content" padded>/, `${file} sits in one Container`)
-    assert.match(source, /<Scroll\b/, `${file} must render a Scroll`)
-    assert.match(source, /tabindex="0"/, `${file} makes the region focusable`)
-    assert.match(source, /role="region"/, `${file} exposes the region role`)
-    assert.match(
-      source,
-      /aria-labelledby="(scroll-horizontal-caption|scroll-vertical-heading)"/,
-      `${file} names the region from a caption or heading`,
-    )
-    assert.match(
-      source,
-      /id="(scroll-horizontal-caption|scroll-vertical-heading)"/,
-      `${file} writes the element the region points at`,
-    )
-    assert.ok(
-      !/<style[\s>]/.test(source) && !/class="(?!rs-)/.test(source),
-      `${file} must not carry story-only styles or non-Rocketship classes`,
-    )
+test('every Scroll example makes and names its region, as the a11y rules require', () => {
+  for (const [name, id] of [
+    ['ScrollDefaultExample', 'deployments-caption'],
+    ['ScrollVertical', 'scroll-vertical-heading'],
+  ]) {
+    const source = storyComponent(name)
+    assert.match(source, /<Scroll\b[^>]*tabindex="0"[^>]*role="region"/, `${name} is focusable`)
+    assert.ok(source.includes(`aria-labelledby="${id}"`), `${name} names the region`)
+    assert.ok(source.includes(`id="${id}"`), `${name} writes the element the region points at`)
   }
 
-  const horizontal = read(join(storiesDir, 'components', 'ScrollHorizontal.svelte'))
-  assert.match(horizontal, /<Table>/, 'the sideways story scrolls a table it does not modify')
-  assert.match(horizontal, /\{#snippet caption\(\)\}/, 'the table is named by the caption snippet')
-  assert.match(
-    horizontal,
-    /<span id="scroll-horizontal-caption">/,
-    'the caption snippet slots the element that carries the id',
-  )
-  assert.doesNotMatch(horizontal, /\bvertical\b/, 'the sideways story is not vertical')
+  const sideways = storyComponent('ScrollDefaultExample')
+  assert.match(sideways, /<Table>/, 'the example scrolls a table it does not modify')
+  assert.doesNotMatch(sideways, /\bvertical\b/, 'the default example is not vertical')
 
-  const vertical = read(join(storiesDir, 'components', 'ScrollVertical.svelte'))
+  const vertical = storyComponent('ScrollVertical')
+  assert.match(vertical, /<Container size="content" padded>/)
   assert.match(vertical, /<Scroll vertical\b/, 'the vertical story sets the vertical prop')
-  assert.match(
-    vertical,
-    /<h2 id="scroll-vertical-heading">/,
-    'the vertical story is named by a heading above the region',
-  )
+})
+
+test('the Scroll and Table docs pages show the example, its source and the API tables', () => {
+  for (const [name, captions] of [
+    ['ScrollDefault', ['props-caption', 'hooks-caption']],
+    ['TableDefault', ['props-caption', 'snippets-caption', 'classes-caption', 'hooks-caption']],
+  ]) {
+    const page = storyComponent(name)
+    const example = `${name}Example`
+    assert.equal((page.match(/<Container\b/g) ?? []).length, 1, `${name} has one Container`)
+    assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+    assert.ok(page.includes(`import ${example} from './${example}.svelte'`))
+    assert.ok(page.includes(`import exampleSource from './${example}.svelte?raw'`))
+    assert.ok(page.includes(`<${example} />`), `${name} renders the live example`)
+    assert.match(page, /<h2 id="usage-heading">Usage<\/h2>/)
+    assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+    for (const id of captions) {
+      assert.match(
+        page,
+        new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`),
+        `${name}: the ${id} table scrolls in a named region`,
+      )
+      assert.ok(page.includes(`<span id="${id}">`), `${name}: ${id} is the table's caption`)
+    }
+    assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)|\bslot\b/i, `${name} is Svelte API only`)
+  }
 })
 
 test('the Figure variants share one story file with a11y enabled', () => {

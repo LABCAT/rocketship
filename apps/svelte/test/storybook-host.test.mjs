@@ -781,6 +781,35 @@ test('the Grid stories are a Default docs page, then Three Columns and Four Colu
   }
 })
 
+test('the Dialog story is one Default docs page over a closed, script-free alert dialog', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Dialog.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Dialog.stories.ts'])
+
+  const story = read(join(storiesDir, 'Dialog.stories.ts'))
+  assert.match(story, /title:\s*'Components\/Dialog'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Dialog story must enable a11y')
+  assert.match(story, /export const Default: Story =/)
+  assert.equal((story.match(/export const /g) ?? []).length, 1, 'one aspect, one story')
+
+  const example = read(join(storiesDir, 'components', 'DialogDefaultExample.svelte'))
+  assert.match(example, /<Button command="show-modal" commandfor="delete-project">/)
+  assert.match(example, /id="delete-project"\s+role="alertdialog"/)
+  assert.match(example, /<form class="rs-dialog__actions" method="dialog">/)
+  assert.match(example, /class="rs-dialog__close"[^>]*command="close"/)
+  assert.match(example, /<h2 class="rs-dialog__title" id="delete-project-title">/)
+  assert.doesNotMatch(example, /\$state|bind:|\bon[a-z]+=|showModal/, 'no script opens it')
+
+  const page = read(join(storiesDir, 'components', 'DialogDefault.svelte'))
+  assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+  assert.ok(page.includes("import exampleSource from './DialogDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<DialogDefaultExample />'), 'the page renders the live example')
+  assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
 test('the Alert and Stack stories mirror the Astro story structure', () => {
   const alert = read(join(storiesDir, 'components', 'AlertVariants.svelte'))
   const stackDefault = read(join(storiesDir, 'components', 'StackDefault.svelte'))

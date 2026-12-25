@@ -79,13 +79,16 @@ const compileToCache = async (name, source) => {
 }
 
 const storyFixtures = [
+  { label: 'CardDefault', file: 'CardDefault.svelte' },
   { label: 'DisclosureDefault', file: 'DisclosureDefault.svelte' },
   { label: 'DisclosureAccordion', file: 'DisclosureAccordion.svelte' },
+  { label: 'FieldDefault', file: 'FieldDefault.svelte' },
   { label: 'FieldsetDefault', file: 'FieldsetDefault.svelte' },
+  { label: 'LabelDefault', file: 'LabelDefault.svelte' },
+  { label: 'LabelRequiredOptional', file: 'LabelRequiredOptional.svelte' },
   { label: 'FigureDefault', file: 'FigureDefault.svelte' },
-  { label: 'FigureBordered', file: 'FigureBordered.svelte' },
-  { label: 'FigureCaption', file: 'FigureCaption.svelte' },
-  { label: 'FigureCaptionAlign', file: 'FigureCaptionAlign.svelte' },
+  { label: 'FigureDefaultExample', file: 'FigureDefaultExample.svelte' },
+  { label: 'FigurePortrait', file: 'FigurePortrait.svelte' },
   { label: 'InputDefault', file: 'InputDefault.svelte' },
   { label: 'InputSizes', file: 'InputSizes.svelte' },
   { label: 'InputStates', file: 'InputStates.svelte' },
@@ -102,6 +105,8 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ContainerDefault', file: 'ContainerDefault.svelte' },
+  { label: 'ContainerSizes', file: 'ContainerSizes.svelte' },
   { label: 'ButtonDefault', file: 'ButtonDefault.svelte' },
   { label: 'ButtonDefaultExample', file: 'ButtonDefaultExample.svelte' },
   { label: 'ButtonSizes', file: 'ButtonSizes.svelte' },
@@ -109,6 +114,18 @@ const storyFixtures = [
   { label: 'TableStriped', file: 'TableStriped.svelte' },
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
+  { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
+  { label: 'TooltipDefault', file: 'TooltipDefault.svelte' },
+  { label: 'TooltipDefaultExample', file: 'TooltipDefaultExample.svelte' },
+  { label: 'GridDefault', file: 'GridDefault.svelte' },
+  { label: 'GridThree', file: 'GridThree.svelte' },
+  { label: 'GridFour', file: 'GridFour.svelte' },
+  { label: 'DialogDefault', file: 'DialogDefault.svelte' },
+  { label: 'DialogDefaultExample', file: 'DialogDefaultExample.svelte' },
+  { label: 'MenuDefault', file: 'MenuDefault.svelte' },
+  { label: 'MenuDefaultExample', file: 'MenuDefaultExample.svelte' },
+  { label: 'TypographyDefault', file: 'TypographyDefault.svelte' },
+  { label: 'TypographyProse', file: 'TypographyProse.svelte' },
 ]
 
 const runAxe = (target) =>
@@ -134,6 +151,12 @@ test('the axe harness reports real violations', async () => {
 })
 
 test('the story examples render without axe violations', async () => {
+  // The Card docs page renders its example, so the example is linked like a component.
+  await compileToCache(
+    'CardDefaultExample',
+    readFileSync(join(storiesDir, 'CardDefaultExample.svelte'), 'utf8'),
+  )
+
   // Components must be on disk before the stories that import them are linked.
   for (const name of [
     'Alert',
@@ -141,13 +164,18 @@ test('the story examples render without axe violations', async () => {
     'Card',
     'Checkbox',
     'Container',
+    'Dialog',
     'Disclosure',
     'Field',
     'Fieldset',
     'Figure',
     'FileInput',
+    'Grid',
     'Input',
     'Label',
+    'Menu',
+    'Popover',
+    'Tooltip',
     'Radio',
     'RadioGroup',
     'RangeInput',
@@ -160,7 +188,6 @@ test('the story examples render without axe violations', async () => {
   ]) {
     await compileToCache(name, readFileSync(join(componentsDir, `${name}.svelte`), 'utf8'))
   }
-
   // Docs pages render their example, so the examples are linked the same way.
   for (const name of [
     'ButtonDefaultExample',
@@ -168,6 +195,15 @@ test('the story examples render without axe violations', async () => {
     'DisclosureDefaultExample',
     'ScrollDefaultExample',
     'TableDefaultExample',
+    'PopoverDefaultExample',
+    'TooltipDefaultExample',
+    'GridDefaultExample',
+    'FigureDefaultExample',
+    'DialogDefaultExample',
+    'MenuDefaultExample',
+    'TypographyDefaultExample',
+    'FieldDefaultExample',
+    'LabelDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

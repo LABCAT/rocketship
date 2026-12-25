@@ -122,7 +122,7 @@ All five follow decision 80 (amended) and `rocketship-stories.mdc` → "Docs pag
 8. **No slots table** when the default slot is the only one (decision 125).
 9. **No "Customising" section.** Tried on Grid and Container and removed: it repeated the tables or taught generic CSS (decisions 119, 125).
 
-Still open for RCL-21: moving the other components (Alert, the form controls, Table, Figure, Stack, Scroll, Popover, Tooltip, Dialog) onto docs pages.
+RCL-21 moved the other components onto docs pages (decision 148).
 
 ## Proposed order
 

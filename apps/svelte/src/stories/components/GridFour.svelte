@@ -4,23 +4,23 @@
   import Grid from '@labcat2020/rocketship-svelte/components/Grid'
 </script>
 
-<Container as="main" padded>
+<Container padded>
   <Grid columns={4}>
     <Card>
-      <p class="rs-card__title">Four columns</p>
-      <p class="rs-card__description">Four-column grid.</p>
+      <h2 class="rs-card__title">Four columns</h2>
+      <p class="rs-card__description">Each card gets a quarter of the row.</p>
     </Card>
     <Card>
-      <p class="rs-card__title">Four columns</p>
-      <p class="rs-card__description">Four-column grid.</p>
+      <h2 class="rs-card__title">Four columns</h2>
+      <p class="rs-card__description">Each card gets a quarter of the row.</p>
     </Card>
     <Card>
-      <p class="rs-card__title">Four columns</p>
-      <p class="rs-card__description">Four-column grid.</p>
+      <h2 class="rs-card__title">Four columns</h2>
+      <p class="rs-card__description">Each card gets a quarter of the row.</p>
     </Card>
     <Card>
-      <p class="rs-card__title">Four columns</p>
-      <p class="rs-card__description">Four-column grid.</p>
+      <h2 class="rs-card__title">Four columns</h2>
+      <p class="rs-card__description">Each card gets a quarter of the row.</p>
     </Card>
   </Grid>
 </Container>

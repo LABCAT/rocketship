@@ -1,24 +1,48 @@
 ---
 import Button from '@labcat2020/rocketship/components/Button'
+import Card from '@labcat2020/rocketship/components/Card'
 import Container from '@labcat2020/rocketship/components/Container'
 import Stack from '@labcat2020/rocketship/components/Stack'
 
-const sizes = ['small', 'medium', 'large'] as const
+const sizes = [
+  {
+    size: 'small' as const,
+    title: 'Small',
+    description: '32px tall. For tight spaces, like a table row or a toolbar.',
+  },
+  {
+    size: 'medium' as const,
+    title: 'Medium (default)',
+    description: 'The same height as a text input, so a button lines up next to one in a form.',
+  },
+  {
+    size: 'large' as const,
+    title: 'Large',
+    description: '48px tall, with bigger text. For the main action on a page, like signing up.',
+  },
+]
 ---
 
 <Container size="content" padded>
-  <Stack gap="small">
+  <Stack gap="large">
     {
-      sizes.map((size) => (
-        <div>
-          <Button size={size}>Deploy</Button>{' '}
-          <Button size={size} variant="secondary">
-            Preview
-          </Button>{' '}
-          <Button size={size} variant="ghost">
-            Cancel
-          </Button>
-        </div>
+      sizes.map((item) => (
+        <Card>
+          <h2 class="rs-card__title">{item.title}</h2>
+          <p class="rs-card__description">{item.description}</p>
+          <div>
+            <Button size={item.size}>Save</Button>{' '}
+            <Button size={item.size} variant="secondary">
+              Preview
+            </Button>{' '}
+            <Button size={item.size} variant="ghost">
+              Cancel
+            </Button>{' '}
+            <Button size={item.size} variant="danger">
+              Delete
+            </Button>
+          </div>
+        </Card>
       ))
     }
   </Stack>

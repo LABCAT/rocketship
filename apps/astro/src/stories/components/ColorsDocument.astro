@@ -5,13 +5,7 @@ import Grid from '@labcat2020/rocketship/components/Grid'
 import Typography from '@labcat2020/rocketship/components/Typography'
 
 const lightDarkExample = `:root {
-  --rs-color-surface: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --rs-color-surface: #101833;
-  }
+  --rs-color-surface: light-dark(#ffffff, #101833);
 }`
 
 const consumeExample = `.rs-card {
@@ -23,25 +17,25 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h1>Colors</h1>
     <p>
-      Colour in Rocketship is a token API: <code>--rs-color-*</code> custom properties on
-      <code>:root</code>. Components never hard-code palette values, so you theme the library by
-      overriding those variables.
+      Every colour is a <code>--rs-color-*</code> variable on <code>:root</code>. Change one and
+      every component that uses it changes too.
     </p>
-    <p>Light and dark reuse the same names and only change the values.</p>
+    <p>
+      Each one holds a light and a dark value, and the browser picks the one that matches the user’s
+      light or dark setting:
+    </p>
     <pre><code>{lightDarkExample}</code></pre>
-    <p>Components keep using the same variable:</p>
+    <p>Components only ever use the variable:</p>
     <pre><code>{consumeExample}</code></pre>
-    <p>The tokens below are grouped by role.</p>
   </Typography>
 </Container>
 
 <Container>
   <Typography as="article">
-    <h2>Surfaces</h2>
+    <h2>Backgrounds and borders</h2>
     <p>
-      The page, the panels that sit on it, and the lines that separate them. Borders are decorative;
-      control borders mark where to type and keep 3:1 against every surface. The backdrop is
-      translucent and dims the page behind a modal dialog.
+      Background colours for the page and cards, plus the lines around them. Input borders are
+      darker than the other lines, so people can see where to type.
     </p>
   </Typography>
 </Container>
@@ -62,19 +56,19 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-surface-elevated);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Elevated surface</h3>
-      <p class="rs-card__description">A step up from surface</p>
+      <p class="rs-card__description">Popovers and other raised panels</p>
       <Typography slot="meta"><code>--rs-color-surface-elevated</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-border);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Border</h3>
-      <p class="rs-card__description">Hairlines and dividers</p>
+      <p class="rs-card__description">Dividers and card edges</p>
       <Typography slot="meta"><code>--rs-color-border</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-border-control);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Control border</h3>
-      <p class="rs-card__description">Edges of inputs (3:1)</p>
+      <p class="rs-card__description">Input edges</p>
       <Typography slot="meta"><code>--rs-color-border-control</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-backdrop);">
@@ -89,7 +83,7 @@ const consumeExample = `.rs-card {
 <Container>
   <Typography as="article">
     <h2>Text</h2>
-    <p>What you read. Foreground for body copy, muted for labels and supporting text.</p>
+    <p>Colours for text: a strong one for reading, and a softer one for labels and captions.</p>
   </Typography>
 </Container>
 <Container padded>
@@ -113,8 +107,8 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h2>Interactive</h2>
     <p>
-      Buttons, links, and keyboard focus. Accent contrast is only for text and marks that sit on
-      accent.
+      Colours for buttons, links and the focus outline. The accent is your main brand colour, used
+      for primary buttons. Accent contrast is the text on top of it, like a primary button’s label.
     </p>
   </Typography>
 </Container>
@@ -129,31 +123,31 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-accent-contrast);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Accent contrast</h3>
-      <p class="rs-card__description">Text and marks on accent</p>
+      <p class="rs-card__description">Text on an accent background</p>
       <Typography slot="meta"><code>--rs-color-accent-contrast</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-accent-text);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Accent text</h3>
-      <p class="rs-card__description">Accent-coloured text on page surfaces</p>
+      <p class="rs-card__description">Accent-coloured text on the page</p>
       <Typography slot="meta"><code>--rs-color-accent-text</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-accent-hover);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Accent hover</h3>
-      <p class="rs-card__description">Accent fills under the pointer</p>
+      <p class="rs-card__description">Accent when hovered</p>
       <Typography slot="meta"><code>--rs-color-accent-hover</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-secondary);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Secondary</h3>
-      <p class="rs-card__description">Highlights and decorative fills</p>
+      <p class="rs-card__description">Highlights and decoration</p>
       <Typography slot="meta"><code>--rs-color-secondary</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-secondary-contrast);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Secondary contrast</h3>
-      <p class="rs-card__description">Text and marks on secondary</p>
+      <p class="rs-card__description">Text on a secondary background</p>
       <Typography slot="meta"><code>--rs-color-secondary-contrast</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-link);">
@@ -165,7 +159,7 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-link-hover);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Link hover</h3>
-      <p class="rs-card__description">Link at hover</p>
+      <p class="rs-card__description">Links when hovered</p>
       <Typography slot="meta"><code>--rs-color-link-hover</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-link-visited);">
@@ -177,7 +171,7 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-focus-ring);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Focus ring</h3>
-      <p class="rs-card__description">Keyboard focus</p>
+      <p class="rs-card__description">The outline on whatever has keyboard focus</p>
       <Typography slot="meta"><code>--rs-color-focus-ring</code></Typography>
     </Card>
   </Grid>
@@ -186,8 +180,8 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h2>Status</h2>
     <p>
-      Feedback for outcomes: info, success, warning, and danger. Each role has a background, border,
-      foreground, and accent pair, so components like Alert stay readable in light and dark.
+      Colours for messages, like an alert saying something worked or went wrong. There are four
+      kinds: info, success, warning and danger.
     </p>
   </Typography>
 </Container>
@@ -196,25 +190,25 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-accent);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Info accent</h3>
-      <p class="rs-card__description">Neutral information</p>
+      <p class="rs-card__description">General information</p>
       <Typography slot="meta"><code>--rs-color-accent</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-success-accent);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Success accent</h3>
-      <p class="rs-card__description">Positive outcomes</p>
+      <p class="rs-card__description">Something worked</p>
       <Typography slot="meta"><code>--rs-color-success-accent</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-warning-accent);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Warning accent</h3>
-      <p class="rs-card__description">Caution and limits</p>
+      <p class="rs-card__description">Something to watch out for</p>
       <Typography slot="meta"><code>--rs-color-warning-accent</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-danger-accent);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Danger accent</h3>
-      <p class="rs-card__description">Errors and failures</p>
+      <p class="rs-card__description">Something went wrong</p>
       <Typography slot="meta"><code>--rs-color-danger-accent</code></Typography>
     </Card>
   </Grid>
@@ -224,8 +218,8 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h3>Success</h3>
     <p>
-      The full success palette. Backgrounds and borders tint containers, the foreground keeps text
-      readable on them, and the accent draws the eye.
+      The colours that make up a success message: a pale background and border, and a darker text
+      colour that’s easy to read on them.
     </p>
   </Typography>
 </Container>
@@ -234,19 +228,19 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-success-bg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Success background</h3>
-      <p class="rs-card__description">Container fill</p>
+      <p class="rs-card__description">Message background</p>
       <Typography slot="meta"><code>--rs-color-success-bg</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-success-border);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Success border</h3>
-      <p class="rs-card__description">Container edge</p>
+      <p class="rs-card__description">Message border</p>
       <Typography slot="meta"><code>--rs-color-success-border</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-success-fg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Success foreground</h3>
-      <p class="rs-card__description">Text on success surfaces</p>
+      <p class="rs-card__description">Text in the message</p>
       <Typography slot="meta"><code>--rs-color-success-fg</code></Typography>
     </Card>
   </Grid>
@@ -255,7 +249,7 @@ const consumeExample = `.rs-card {
 <Container>
   <Typography as="article">
     <h3>Warning</h3>
-    <p>The full warning palette, following the same background, border, foreground structure.</p>
+    <p>The same set for warning messages.</p>
   </Typography>
 </Container>
 <Container padded>
@@ -263,19 +257,19 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-warning-bg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Warning background</h3>
-      <p class="rs-card__description">Container fill</p>
+      <p class="rs-card__description">Message background</p>
       <Typography slot="meta"><code>--rs-color-warning-bg</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-warning-border);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Warning border</h3>
-      <p class="rs-card__description">Container edge</p>
+      <p class="rs-card__description">Message border</p>
       <Typography slot="meta"><code>--rs-color-warning-border</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-warning-fg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Warning foreground</h3>
-      <p class="rs-card__description">Text on warning surfaces</p>
+      <p class="rs-card__description">Text in the message</p>
       <Typography slot="meta"><code>--rs-color-warning-fg</code></Typography>
     </Card>
   </Grid>
@@ -285,8 +279,8 @@ const consumeExample = `.rs-card {
   <Typography as="article">
     <h3>Danger</h3>
     <p>
-      The full danger palette, following the same background, border, foreground structure, plus
-      danger text for red text that sits on page surfaces, such as form errors.
+      The same set for error messages, plus Danger text for red text straight on the page, like a
+      form error.
     </p>
   </Typography>
 </Container>
@@ -295,25 +289,25 @@ const consumeExample = `.rs-card {
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-danger-bg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Danger background</h3>
-      <p class="rs-card__description">Container fill</p>
+      <p class="rs-card__description">Message background</p>
       <Typography slot="meta"><code>--rs-color-danger-bg</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-danger-border);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Danger border</h3>
-      <p class="rs-card__description">Container edge</p>
+      <p class="rs-card__description">Message border</p>
       <Typography slot="meta"><code>--rs-color-danger-border</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-danger-fg);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Danger foreground</h3>
-      <p class="rs-card__description">Text on danger surfaces</p>
+      <p class="rs-card__description">Text in the message</p>
       <Typography slot="meta"><code>--rs-color-danger-fg</code></Typography>
     </Card>
     <Card as="li" style="--rs-card-media-bg: var(--rs-color-danger-text);">
       <div slot="media" class="rs-card__media"></div>
       <h3 class="rs-card__title">Danger text</h3>
-      <p class="rs-card__description">Error text on page surfaces</p>
+      <p class="rs-card__description">Error text on the page</p>
       <Typography slot="meta"><code>--rs-color-danger-text</code></Typography>
     </Card>
   </Grid>

@@ -44,6 +44,12 @@ const { class: className, ...attrs } = Astro.props as Props
     document.addEventListener('focusout', (event) => {
       release(event.target.closest?.('.rs-tooltip--dismissed'), event.relatedTarget, ':hover')
     })
+
+    document.addEventListener('pointerover', (event) => {
+      document.querySelectorAll('.rs-tooltip--dismissed').forEach((block) => {
+        release(block, event.target, ':focus-within')
+      })
+    })
   }
 </script>
 

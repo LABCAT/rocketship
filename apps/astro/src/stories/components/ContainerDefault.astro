@@ -19,7 +19,7 @@ const attributes = [
     type: "'default' | 'content' | 'wide' | 'full'",
     default: "'default'",
     description:
-      'The widest the content gets: 1000px, 600px (800px from 992px), 1200px, or the whole width. The gutters sit outside it.',
+      'The widest the content gets: 1000px, 600px (800px from 992px), 1200px, or the whole width. The side spacing sits outside it.',
   },
   {
     name: 'padded',
@@ -31,7 +31,7 @@ const attributes = [
     name: 'flush',
     type: 'boolean',
     default: 'false',
-    description: 'Removes the side gutters. Content still clears a phone’s notch.',
+    description: 'Removes the space on each side. Content still stays clear of a phone’s notch.',
   },
   {
     name: 'as',
@@ -55,8 +55,9 @@ const hooks = [
     <Typography as="article">
       <h1>Container</h1>
       <p>
-        A container centres content and caps its width, with a gutter on each side. Components
-        inside it, such as Grid, respond to its width rather than the screen’s.
+        A container stops content getting too wide, centres it, and adds space on each side.
+        Components inside it, like the Grid component, change their layout based on the container’s
+        width, not the screen’s.
       </p>
     </Typography>
 

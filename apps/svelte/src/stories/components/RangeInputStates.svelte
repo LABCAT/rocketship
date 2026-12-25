@@ -1,6 +1,7 @@
 <script lang="ts">
   import Container from '@labcat2020/rocketship-svelte/components/Container'
   import Field from '@labcat2020/rocketship-svelte/components/Field'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
   import RangeInput from '@labcat2020/rocketship-svelte/components/RangeInput'
   import Stack from '@labcat2020/rocketship-svelte/components/Stack'
 
@@ -10,34 +11,49 @@
 
 <Container size="content" padded>
   <Stack gap="large">
-    <Field id="range-workers" label="Build workers">
-      {#snippet children(control)}
-        <RangeInput {...control} name="workers" min={1} max={8} bind:value={workers} />
-      {/snippet}
-      {#snippet hintSlot()}
+    <Field>
+      <Label for="range-workers">Build workers</Label>
+      <RangeInput
+        id="range-workers"
+        name="workers"
+        min={1} max={8}
+        aria-describedby="range-workers-hint"
+        bind:value={workers}
+      />
+      <p class="rs-field__hint" id="range-workers-hint">
         <output for="range-workers">{workers}</output> workers run builds in parallel.
-      {/snippet}
+      </p>
     </Field>
 
-    <Field
-      id="range-rollout"
-      label="Rollout percentage"
-      error="Rollout cannot go below the 50% already released."
-    >
-      {#snippet children(control)}
-        <RangeInput {...control} name="rollout" min={0} max={100} step={25} bind:value={rollout} />
-      {/snippet}
+    <Field>
+      <Label for="range-rollout">Rollout percentage</Label>
+      <RangeInput
+        id="range-rollout"
+        name="rollout"
+        min={0}
+        max={100}
+        step={25}
+        aria-invalid="true"
+        aria-describedby="range-rollout-error"
+        bind:value={rollout}
+      />
+      <p class="rs-field__error" id="range-rollout-error">
+        Rollout cannot go below the 50% already released.
+      </p>
     </Field>
 
-    <Field
-      id="range-retention"
-      label="Log retention in days"
-      hint="Fixed by the workspace plan."
-      disabled
-    >
-      {#snippet children(control)}
-        <RangeInput {...control} name="retention" min={7} max={90} value={30} />
-      {/snippet}
+    <Field>
+      <Label for="range-retention">Log retention in days</Label>
+      <RangeInput
+        id="range-retention"
+        name="retention"
+        min={7}
+        max={90}
+        value={30}
+        disabled
+        aria-describedby="range-retention-hint"
+      />
+      <p class="rs-field__hint" id="range-retention-hint">Fixed by the workspace plan.</p>
     </Field>
   </Stack>
 </Container>

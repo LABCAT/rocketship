@@ -81,7 +81,8 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
 | `Figure`     | `caption` snippet, `children` snippet, `class`                                                                                                      |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
-| `Field`      | `as` (`div`, `section`), `inline`, `id`, `label`, `hint`, `error`, `hintId`, `errorId`, `required`, `optional`, `disabled`, `class`                 |
+| `Field`      | `inline`, `children` snippet, `class`                                                                                                               |
+| `Label`      | `for`, `required`, `children` snippet, `class`                                                                                                      |
 | `Checkbox`   | `checked` (`bind:checked`), `value`, `group` (`bind:group` array), `disabled`, `required`, `aria-invalid` (derives `rs-checkbox--invalid`), `class` |
 | `Radio`      | `checked` (`bind:checked`), `value`, `group` (`bind:group`), `disabled`, `required`, `aria-invalid` (derives `rs-radio--invalid`), `class`          |
 | `RadioGroup` | `group` (`bind:group`), `name`, `legend` snippet, `children` snippet, `aria-invalid` (marks every radio), `class`                                   |
@@ -108,34 +109,35 @@ The hooks are `--rs-container-gutter`, `--rs-container-padding-block`, `--rs-con
 
 The tag rules are scoped with `:where(.rs-typography)`, so they weigh no more than the tag itself. A component or class of your own inside the prose keeps its own styles. To override a tag rule, any class selector is enough.
 
-### `Field`, `Input` and `Textarea`
+### `Field`
 
-`Field` hands each control its wiring through the `children` snippet: `id`, `aria-describedby`, `aria-invalid`, `required` and `disabled`. Spread that object onto `Input` or `Textarea` so the label, hint and error text stay linked to the control.
+`Field` holds one form control with its label, hint and error, and spaces them out. You write each element and link them yourself: `for` on the label, `aria-describedby` on the control, and `rs-field__hint` or `rs-field__error` on the text. An error also sets `aria-invalid="true"` on the control, and `required` and `disabled` go on the control. `inline` puts the control first with the text beside it, for checkboxes and radios.
 
 ```svelte
 <script lang="ts">
   import Field from '@labcat2020/rocketship-svelte/components/Field'
   import Input from '@labcat2020/rocketship-svelte/components/Input'
-  import Textarea from '@labcat2020/rocketship-svelte/components/Textarea'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
 
   let email = $state('')
-  let notes = $state('')
 </script>
 
-<Field label="Work email" hint="We send deployment alerts here.">
-  {#snippet children(control)}
-    <Input {...control} type="email" bind:value={email} />
-  {/snippet}
-</Field>
-
-<Field label="Release notes" error="Add at least ten characters.">
-  {#snippet children(control)}
-    <Textarea {...control} rows="3" bind:value={notes} />
-  {/snippet}
+<Field>
+  <Label for="email">Work email</Label>
+  <Input id="email" type="email" aria-describedby="email-hint" bind:value={email} />
+  <p class="rs-field__hint" id="email-hint">We send deployment alerts here.</p>
 </Field>
 ```
 
-Both controls also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height. A `Field` error flows into the control's `aria-invalid` and its modifier, so the styling follows the error text Field renders.
+CSS hooks: `--rs-field-gap`, `--rs-field-inline-gap`, `--rs-field-hint-color`, `--rs-field-error-color`, `--rs-field-error-font-weight`.
+
+### `Label`
+
+`Label` is always a `<label>`. `required` adds a decorative asterisk that screen readers skip, so set `required` on the control too and say once per form what the asterisk means. To mark an optional field, write your own words in `<span class="rs-label__optional">(optional)</span>` inside the label.
+
+CSS hooks: `--rs-label-color`, `--rs-label-font-weight`, `--rs-label-required-color`, `--rs-label-optional-color`.
+
+`Input` and `Textarea` also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height.
 
 ### `Button`
 
@@ -251,21 +253,22 @@ CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it
 ```svelte
 <script lang="ts">
   import Field from '@labcat2020/rocketship-svelte/components/Field'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
   import Select from '@labcat2020/rocketship-svelte/components/Select'
 
   let team = $state('')
 </script>
 
-<Field label="Team" hint="Controls which runbooks appear in your sidebar.">
-  {#snippet children(control)}
-    <Select {...control} name="team" bind:value={team}>
-      <option value="" disabled selected>Choose a team</option>
-      <optgroup label="Engineering">
-        <option value="frontend">Frontend</option>
-        <option value="backend">Backend</option>
-      </optgroup>
-    </Select>
-  {/snippet}
+<Field>
+  <Label for="team">Team</Label>
+  <Select id="team" name="team" aria-describedby="team-hint" bind:value={team}>
+    <option value="" disabled selected>Choose a team</option>
+    <optgroup label="Engineering">
+      <option value="frontend">Frontend</option>
+      <option value="backend">Backend</option>
+    </optgroup>
+  </Select>
+  <p class="rs-field__hint" id="team-hint">Controls which runbooks appear in your sidebar.</p>
 </Field>
 ```
 
@@ -273,7 +276,7 @@ The chevron is painted with two `linear-gradient` background layers coloured by 
 
 `multiple`, or a native `size` above one, renders a list box. The component derives `rs-select--list` from it, which removes the chevron and its reserved space.
 
-The error state comes only from `aria-invalid`. Spread a `Field`'s `control` object onto the component and a `Field` error paints `rs-select--invalid`. There is no `invalid` prop and no `:invalid` styling, because a required select with an empty placeholder matches `:invalid` on load.
+The error state comes only from `aria-invalid`. Set `aria-invalid="true"` on the control and it paints `rs-select--invalid`. There is no `invalid` prop and no `:invalid` styling, because a required select with an empty placeholder matches `:invalid` on load.
 
 `value` is `bind:value`-able: a string for a single select, an array of strings when `multiple` is set. The component renders no option of its own, so a placeholder is an `<option value="" disabled>` you write yourself.
 
@@ -299,16 +302,17 @@ The error state comes only from `aria-invalid`. Spread a `Field`'s `control` obj
   import Field from '@labcat2020/rocketship-svelte/components/Field'
   import Fieldset from '@labcat2020/rocketship-svelte/components/Fieldset'
   import Input from '@labcat2020/rocketship-svelte/components/Input'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
 
   let name = $state('Ada Lovelace')
 </script>
 
 <Fieldset>
   {#snippet legend()}Billing contact{/snippet}
-  <Field label="Full name" hint="Appears on every invoice.">
-    {#snippet children(control)}
-      <Input {...control} name="billing-name" bind:value={name} />
-    {/snippet}
+  <Field>
+    <Label for="billing-name">Full name</Label>
+    <Input id="billing-name" name="billing-name" aria-describedby="billing-name-hint" bind:value={name} />
+    <p class="rs-field__hint" id="billing-name-hint">Appears on every invoice.</p>
   </Field>
 </Fieldset>
 ```
@@ -385,10 +389,8 @@ Each is one native `<input>` with the `.rs-checkbox` or `.rs-radio` block, so `c
 </script>
 
 <Field inline>
-  {#snippet children()}
-    <Checkbox id="checkbox-summary" name="summary" bind:checked={summary} />
-    <Label for="checkbox-summary">Email me a monthly summary</Label>
-  {/snippet}
+  <Checkbox id="checkbox-summary" name="summary" bind:checked={summary} />
+  <Label for="checkbox-summary">Email me a monthly summary</Label>
 </Field>
 ```
 
@@ -430,7 +432,7 @@ Use `bind:group` alone when the options are already inside a `Fieldset` you cont
 
 A group's `name` is generated (`rs-radio-group-…`) so the radios it contains share one name for exclusivity and arrow-key movement, and it never repeats in the DOM; pass `name` to keep your own. A group is in error when the `<fieldset>` itself carries `aria-invalid`, which marks every radio in it — a radio's own `aria-invalid` still wins. There is no `invalid` prop, exactly as for `Radio` and `Fieldset`.
 
-The error state comes only from `aria-invalid`, like every other reviewed control. Spread a `Field`'s `control` object onto the component and a `Field` error paints `--invalid`. Forced colours restore `appearance: auto` and drop the painted mark, so high-contrast users get the native control back.
+The error state comes only from `aria-invalid`, like every other reviewed control. Set `aria-invalid="true"` on the control and it paints `--invalid`. Forced colours restore `appearance: auto` and drop the painted mark, so high-contrast users get the native control back.
 
 ### `FileInput`
 
@@ -440,18 +442,25 @@ The error state comes only from `aria-invalid`, like every other reviewed contro
 <script lang="ts">
   import Field from '@labcat2020/rocketship-svelte/components/Field'
   import FileInput from '@labcat2020/rocketship-svelte/components/FileInput'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
 
   let notes = $state<FileList | null>(null)
   const chosen = $derived(notes ? [...notes].map((file) => file.name) : [])
 </script>
 
-<Field
-  label="Release notes"
-  hint={chosen.length ? `Attached: ${chosen.join(', ')}` : 'PDF only. You can attach several files.'}
->
-  {#snippet children(control)}
-    <FileInput {...control} name="notes" accept="application/pdf" multiple bind:files={notes} />
-  {/snippet}
+<Field>
+  <Label for="notes">Release notes</Label>
+  <FileInput
+    id="notes"
+    name="notes"
+    accept="application/pdf"
+    multiple
+    aria-describedby="notes-hint"
+    bind:files={notes}
+  />
+  <p class="rs-field__hint" id="notes-hint">
+    {chosen.length ? `Attached: ${chosen.join(', ')}` : 'PDF only. You can attach several files.'}
+  </p>
 </Field>
 ```
 
@@ -468,15 +477,23 @@ The error state comes only from `aria-invalid`, like every other reviewed contro
 ```svelte
 <script lang="ts">
   import Field from '@labcat2020/rocketship-svelte/components/Field'
+  import Label from '@labcat2020/rocketship-svelte/components/Label'
   import RangeInput from '@labcat2020/rocketship-svelte/components/RangeInput'
 
   let workers = $state(4)
 </script>
 
-<Field label="Build workers" hint="Each worker runs one build at a time.">
-  {#snippet children(control)}
-    <RangeInput {...control} name="workers" min={1} max={8} bind:value={workers} />
-  {/snippet}
+<Field>
+  <Label for="workers">Build workers</Label>
+  <RangeInput
+    id="workers"
+    name="workers"
+    min={1}
+    max={8}
+    aria-describedby="workers-hint"
+    bind:value={workers}
+  />
+  <p class="rs-field__hint" id="workers-hint">Each worker runs one build at a time.</p>
 </Field>
 ```
 

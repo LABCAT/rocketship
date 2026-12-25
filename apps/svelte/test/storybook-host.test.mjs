@@ -603,23 +603,58 @@ test('the Field title lives in exactly one story file', () => {
   assert.deepEqual(owners, ['Field.stories.ts'], 'Forms/Field must be declared once')
 })
 
-test('the Field stories live in one file exporting Default, Disabled and Snippets', () => {
-  const source = read(join(appRoot, 'src', 'stories', 'Field.stories.ts'))
-  assert.match(source, /title:\s*'Forms\/Field'/, 'Field keeps its Forms/Field title')
+test('the Field and Label stories mirror the Astro files, one story each', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^(Field|Label)(\.[a-z]+)?\.stories\.ts$/.test(name))
+  assert.deepEqual(files.sort(), [
+    'Field.stories.ts',
+    'Label.markers.stories.ts',
+    'Label.stories.ts',
+  ])
 
-  for (const name of ['Default', 'Disabled', 'Snippets']) {
-    assert.match(
-      source,
-      new RegExp(`export const ${name}: Story`),
-      `Field.stories.ts must export the ${name} story`,
+  for (const [file, title, exportName, component] of [
+    ['Field.stories.ts', 'Forms/Field', 'Default', 'FieldDefault'],
+    ['Label.stories.ts', 'Forms/Label', 'Default', 'LabelDefault'],
+    ['Label.markers.stories.ts', 'Forms/Label', 'RequiredAndOptional', 'LabelRequiredOptional'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, new RegExp(`title:\\s*'${title}'`), `${file} keeps the ${title} title`)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.match(source, new RegExp(`from '\\./components/${component}\\.svelte'`))
+    assert.deepEqual(
+      [...source.matchAll(/export const (\w+):/g)].map(([, name]) => name),
+      [exportName],
+      `${file} shows one aspect, so it exports one story`,
     )
   }
 
-  const files = readdirSync(join(appRoot, 'src', 'stories'))
-  assert.ok(
-    !files.includes('Field.disabled.stories.ts') && !files.includes('Field.snippets.stories.ts'),
-    'the extra Field story files must be collapsed into Field.stories.ts',
+  assert.match(
+    read(join(storiesDir, 'Label.markers.stories.ts')),
+    /name: 'Required and optional'/,
   )
+})
+
+test('the Field and Label docs pages show the example, its source and the API tables', () => {
+  for (const name of ['Field', 'Label']) {
+    const page = storyComponent(`${name}Default`)
+    assert.match(page, new RegExp(`<${name}DefaultExample />`))
+    assert.match(page, new RegExp(`from './${name}DefaultExample\\.svelte\\?raw'`))
+    for (const id of ['props-caption', 'classes-caption', 'hooks-caption']) {
+      assert.match(
+        page,
+        new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`),
+        `${name}Default scrolls the ${id} table in a named region`,
+      )
+    }
+    assert.doesNotMatch(page, /<style[\s>]/)
+  }
+})
+
+test('the Label marker story explains the asterisk and writes its own optional wording', () => {
+  const story = storyComponent('LabelRequiredOptional')
+
+  assert.match(story, /Fields marked \* are required\./)
+  assert.match(story, /<Label for="label-required-email" required>/)
+  assert.match(story, /<span class="rs-label__optional">\(optional\)<\/span>/)
 })
 
 test('the Input and Textarea variants each share one story file with a11y enabled', () => {
@@ -663,7 +698,7 @@ test('the Input and Textarea stories compose Field and Label rather than a bare 
     )
     assert.match(
       defaultStory,
-      /<Label\b|label="/,
+      /<Label\b/,
       `the ${component} default story must give its controls a label`,
     )
     assert.match(
@@ -700,7 +735,7 @@ test('the Select story mirrors the Astro States story with a11y enabled', () => 
 test('the Select story covers the required, error, disabled and list-box states', () => {
   const states = read(join(storiesDir, 'components', 'SelectStates.svelte'))
 
-  assert.match(states, /<Field\b/, 'Select is composed with Field, which owns the wiring')
+  assert.match(states, /<Field\b/, 'Select is composed with Field, which spaces its parts')
   assert.match(states, /<Stack\b/, 'the states are spaced by Stack, never by Container')
   assert.match(
     states,
@@ -709,7 +744,8 @@ test('the Select story covers the required, error, disabled and list-box states'
   )
   assert.match(states, /required/, 'the story shows a required state')
   assert.match(states, /<optgroup\b/, 'the story shows grouping through the children snippet')
-  assert.match(states, /error=/, 'the error state comes from the Field error text')
+  assert.match(states, /class="rs-field__error"/, 'the error state writes the Field error element')
+  assert.match(states, /aria-invalid="true"/, 'errors are announced from aria-invalid')
   assert.match(states, /disabled/, 'the story shows a disabled control')
   assert.match(states, /\bmultiple\b/, 'the story shows a multiple list box')
   assert.match(states, /size=\{4\}/, 'the list box renders several rows, so it drops the chevron')
@@ -1004,6 +1040,7 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     'Field.stories.ts': 'Forms/Field',
     'Fieldset.stories.ts': 'Forms/Fieldset',
     'Label.stories.ts': 'Forms/Label',
+    'Label.markers.stories.ts': 'Forms/Label',
     'Input.stories.ts': 'Forms/Input',
     'Textarea.stories.ts': 'Forms/Textarea',
     'Select.stories.ts': 'Forms/Select',
@@ -1164,12 +1201,12 @@ test('the File Input story shows a hint, an error and a disabled field, and rend
   )
   assert.match(
     states,
-    /\{\.\.\.control\}/,
-    'each control takes Field wiring, so label and error stay linked',
+    /aria-describedby="file-certificate-error"/,
+    'the control points at its own error text',
   )
   assert.match(
     states,
-    /error="Add a \.pem certificate/,
+    /Add a \.pem certificate/,
     'the error shows a rule accept cannot express',
   )
   assert.match(states, /\bdisabled\b/, 'the story shows a disabled field')
@@ -1217,7 +1254,7 @@ test('the Range Input story shows min/max, a step with a value output, an error 
   assert.doesNotMatch(states, /<datalist\b/, 'a styled range draws no ticks, so no dead markup')
   assert.match(
     states,
-    /error="Rollout cannot go below/,
+    /Rollout cannot go below/,
     'the error shows a rule min and max cannot encode',
   )
   assert.match(states, /\bdisabled\b/, 'the story shows a disabled field')

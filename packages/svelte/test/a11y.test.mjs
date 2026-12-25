@@ -84,7 +84,10 @@ const storyFixtures = [
   { label: 'DisclosureSnippets', file: 'DisclosureSnippets.svelte' },
   { label: 'AccordionMultiple', file: 'AccordionMultiple.svelte' },
   { label: 'AccordionSingle', file: 'AccordionSingle.svelte' },
+  { label: 'FieldDefault', file: 'FieldDefault.svelte' },
   { label: 'FieldsetDefault', file: 'FieldsetDefault.svelte' },
+  { label: 'LabelDefault', file: 'LabelDefault.svelte' },
+  { label: 'LabelRequiredOptional', file: 'LabelRequiredOptional.svelte' },
   { label: 'FigureDefault', file: 'FigureDefault.svelte' },
   { label: 'FigureDefaultExample', file: 'FigureDefaultExample.svelte' },
   { label: 'FigurePortrait', file: 'FigurePortrait.svelte' },
@@ -196,6 +199,8 @@ test('the story examples render without axe violations', async () => {
     'FigureDefaultExample',
     'DialogDefaultExample',
     'TypographyDefaultExample',
+    'FieldDefaultExample',
+    'LabelDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

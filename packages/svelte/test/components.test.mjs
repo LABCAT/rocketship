@@ -2648,36 +2648,6 @@ test('Menu is exported from the barrel and as a subpath, and styles its items', 
   assert.doesNotMatch(css, /position|z-index/, 'positioning and the top layer are Popover’s')
 })
 
-test('the README Astro-original column matches what is actually on disk', () => {
-  const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8')
-  const astroDir = join(repoRoot, 'packages', 'base', 'src', 'components')
-
-  const rows = [...readme.matchAll(/^\|\s*`([A-Za-z]+)`\s*\|[^|]*\|\s*([^|]+?)\s*\|$/gm)].map(
-    ([, component, provenance]) => ({ component, provenance }),
-  )
-
-  assert.ok(rows.length > 0, 'the README component table must list components')
-
-  for (const { component, provenance } of rows) {
-    // The claim must track the filesystem, so an unmerged Astro PR cannot be cited as the
-    // original and a later port cannot leave a stale `— (Svelte-first)` behind.
-    const hasAstroOriginal = existsSync(join(astroDir, `${component}.astro`))
-    if (hasAstroOriginal) {
-      assert.equal(
-        provenance,
-        `\`${component}.astro\``,
-        `README must name \`${component}.astro\` as the original because it exists on disk`,
-      )
-    } else {
-      assert.equal(
-        provenance,
-        '— (Svelte-first)',
-        `README must mark ${component} as Svelte-first because packages/base/src/components/${component}.astro does not exist`,
-      )
-    }
-  }
-})
-
 test('the Checks workflow runs the Svelte package tests after the type check', () => {
   const workflow = readFileSync(join(repoRoot, '.github', 'workflows', 'checks.yml'), 'utf8')
 

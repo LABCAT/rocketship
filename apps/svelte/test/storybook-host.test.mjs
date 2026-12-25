@@ -370,7 +370,7 @@ test('the Card story is one Default docs page showing linked image cards in a li
   assert.match(mainTs, /staticDirs:.*'\.\.\/src\/stories\/assets'.*'\/story-assets'/)
 })
 
-test('the Checkbox and Radio stories mirror the Astro States and Set stories', () => {
+test('the Checkbox and Radio stories mirror the Astro Default and Set stories', () => {
   const expected = {
     Checkbox: { files: ['Checkbox.set.stories.ts', 'Checkbox.stories.ts'], group: 'Forms' },
     Radio: { files: ['Radio.stories.ts'], group: 'Forms' },
@@ -401,8 +401,8 @@ test('the Checkbox and Radio stories mirror the Astro States and Set stories', (
 
   assert.match(
     read(join(storiesDir, 'Checkbox.stories.ts')),
-    /export const States: Story =/,
-    'Checkbox exports States, as the Astro story does',
+    /export const Default: Story =/,
+    'Checkbox exports Default, as the Astro story does',
   )
   assert.match(
     read(join(storiesDir, 'Checkbox.set.stories.ts')),
@@ -411,26 +411,14 @@ test('the Checkbox and Radio stories mirror the Astro States and Set stories', (
   )
   assert.match(
     read(join(storiesDir, 'Radio.stories.ts')),
-    /export const States: Story =/,
-    'Radio exports States, as the Astro story does',
+    /export const Default: Story =/,
+    'Radio exports Default, as the Astro story does',
   )
   assert.match(
     read(join(storiesDir, 'RadioGroup.stories.ts')),
     /export const States: Story =/,
     'RadioGroup exports States too, so the fieldset form is browsable',
   )
-})
-
-test('the Radio and Checkbox stories bind the value rather than hard-coding checked', () => {
-  const radio = read(join(storiesDir, 'components', 'RadioStates.svelte'))
-  assert.match(radio, /bind:group=/, 'a radio set is one bound value, not checked attributes')
-  assert.ok(
-    !/\bchecked\b/.test(radio),
-    'a checked attribute on one radio would let two options look chosen',
-  )
-
-  const checkbox = read(join(storiesDir, 'components', 'CheckboxStates.svelte'))
-  assert.match(checkbox, /bind:checked=/, 'the state story exercises the two-way checkbox binding')
 })
 
 test('the RadioGroup story groups fieldsets with one checked, one disabled and one in error', () => {
@@ -479,14 +467,9 @@ test('the RadioGroup story groups fieldsets with one checked, one disabled and o
   )
 })
 
-test('the Checkbox States story shows rows in an inline Field, with an error, a hint and a disabled pair', () => {
-  const states = read(join(storiesDir, 'components', 'CheckboxStates.svelte'))
+test('the Checkbox example shows rows in an inline Field, with an error, a hint and a disabled pair', () => {
+  const states = read(join(storiesDir, 'components', 'CheckboxDefaultExample.svelte'))
 
-  assert.match(
-    states,
-    /<Container size="content" padded>/,
-    'the story sits in one content Container',
-  )
   assert.match(states, /<Stack gap="large">/, 'rows are spaced by Stack, never by Container')
   assert.match(states, /<Field inline>/, 'a choice row is an inline Field')
   assert.ok(
@@ -521,7 +504,7 @@ test('the Checkbox States story shows rows in an inline Field, with an error, a 
   )
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'CheckboxStates must not carry story-only styles or non-Rocketship classes',
+    'CheckboxDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 
@@ -568,10 +551,9 @@ test('the Checkbox Set story sets indeterminate through the DOM property, never 
   )
 })
 
-test('the Radio States story groups fieldsets with one checked, one disabled and one in error', () => {
-  const states = read(join(storiesDir, 'components', 'RadioStates.svelte'))
+test('the Radio example groups fieldsets with one checked, one disabled and one in error', () => {
+  const states = read(join(storiesDir, 'components', 'RadioDefaultExample.svelte'))
 
-  assert.match(states, /<Container size="content" padded>/)
   assert.match(
     states,
     /<Stack gap="xlarge">/,
@@ -597,23 +579,14 @@ test('the Radio States story groups fieldsets with one checked, one disabled and
   assert.match(states, /<Field inline>/, 'each option is an inline Field row')
   assert.match(states, /<Radio\b/, 'the story renders the reviewed Radio component')
   assert.match(states, /<Label for="/, 'every radio has a Label pointing at it')
-  assert.match(
-    states,
-    /let delivery = \$state\('standard'\)/,
-    'the first option is the initial value of the bound group',
-  )
-  assert.match(
-    states,
-    /bind:group=\{delivery\}/,
-    'the story binds one variable per group, so checking a radio moves the selection',
-  )
+  assert.match(states, /\bchecked\b/, 'the first option is checked')
   assert.ok(
     (states.match(/aria-invalid="true"/g) ?? []).length === 3,
     'every radio in the invalid group announces the error',
   )
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'RadioStates must not carry story-only styles or non-Rocketship classes',
+    'RadioDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 
@@ -721,7 +694,55 @@ test('the Input and Textarea examples show the states together, each control lab
   }
 })
 
-test('the Select story mirrors the Astro States story with a11y enabled', () => {
+test('the Alert, Stack, Fieldset, Select, Checkbox, Radio, File Input and Range Input pages are Default docs pages over their examples', () => {
+  for (const [component, captions] of [
+    ['Alert', ['props-caption', 'classes-caption', 'hooks-caption']],
+    ['Stack', ['props-caption']],
+    ['Fieldset', ['props-caption', 'snippets-caption', 'classes-caption', 'hooks-caption']],
+    ['Select', ['props-caption', 'hooks-caption']],
+    ['Checkbox', ['props-caption', 'hooks-caption']],
+    ['Radio', ['props-caption', 'hooks-caption']],
+    ['FileInput', ['props-caption', 'hooks-caption']],
+    ['RangeInput', ['props-caption', 'hooks-caption']],
+  ]) {
+    const files = readdirSync(storiesDir)
+      .filter((name) => new RegExp(`^${component}[.a-z]*\\.stories\\.ts$`).test(name))
+      .sort()
+    assert.deepEqual(
+      files,
+      {
+        Checkbox: ['Checkbox.set.stories.ts', 'Checkbox.stories.ts'],
+        Stack: ['Stack.gaps.stories.ts', 'Stack.stories.ts'],
+      }[component] ?? [`${component}.stories.ts`],
+      `${component} has one Default story file, plus its aspect stories if any`,
+    )
+
+    const source = read(join(storiesDir, `${component}.stories.ts`))
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/)
+    assert.deepEqual(
+      source.match(/export const \w+: Story/g),
+      ['export const Default: Story'],
+      `${component}.stories.ts exports Default only`,
+    )
+
+    const page = storyComponent(`${component}Default`)
+    const example = `${component}DefaultExample`
+    assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+    assert.ok(page.includes(`import exampleSource from './${example}.svelte?raw'`))
+    assert.ok(page.includes(`<${example} />`), 'the page renders the live example')
+    assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+    for (const id of captions) {
+      assert.ok(
+        page.includes(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`),
+        `${component}Default scrolls the ${id} table in a named region`,
+      )
+      assert.ok(page.includes(`<span id="${id}">`), `${component}Default names the ${id} table`)
+    }
+    assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)|\bslot\b/i)
+  }
+})
+
+test('the Select story mirrors the Astro Default story with a11y enabled', () => {
   const selectStories = readdirSync(storiesDir).filter((name) =>
     /^Select.*\.stories\.ts$/.test(name),
   )
@@ -734,18 +755,18 @@ test('the Select story mirrors the Astro States story with a11y enabled', () => 
   const story = read(join(storiesDir, 'Select.stories.ts'))
   assert.match(story, /title:\s*'Forms\/Select'/, 'the Svelte title matches the Astro title')
   assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Select story must enable a11y')
-  assert.match(story, /export const States: Story =/, 'the story exports States, as Astro does')
+  assert.match(story, /export const Default: Story =/, 'the story exports Default, as Astro does')
 
-  for (const missing of ['Default', 'Sizes']) {
+  for (const missing of ['States', 'Sizes']) {
     assert.ok(
       !new RegExp(`export const ${missing}: Story =`).test(story),
-      `States is not an aspect, so ${missing} must not be a Select story`,
+      `Default is the only story, so ${missing} must not be a Select story`,
     )
   }
 })
 
-test('the Select story covers the required, error, disabled and list-box states', () => {
-  const states = read(join(storiesDir, 'components', 'SelectStates.svelte'))
+test('the Select example covers the required, error, disabled and list-box states', () => {
+  const states = read(join(storiesDir, 'components', 'SelectDefaultExample.svelte'))
 
   assert.match(states, /<Field\b/, 'Select is composed with Field, which spaces its parts')
   assert.match(states, /<Stack\b/, 'the states are spaced by Stack, never by Container')
@@ -760,7 +781,7 @@ test('the Select story covers the required, error, disabled and list-box states'
   assert.match(states, /aria-invalid="true"/, 'errors are announced from aria-invalid')
   assert.match(states, /disabled/, 'the story shows a disabled control')
   assert.match(states, /\bmultiple\b/, 'the story shows a multiple list box')
-  assert.match(states, /size=\{4\}/, 'the list box renders several rows, so it drops the chevron')
+  assert.match(states, /size="4"/, 'the list box renders several rows, so it drops the chevron')
   assert.doesNotMatch(states, /placeholder=/, 'the reviewed component has no placeholder prop')
   assert.doesNotMatch(states, /invalid(?=[\s/>])/, 'the reviewed component has no invalid prop')
   assert.doesNotMatch(
@@ -770,7 +791,7 @@ test('the Select story covers the required, error, disabled and list-box states'
   )
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'SelectStates must not carry story-only styles or non-Rocketship classes',
+    'SelectDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 
@@ -991,11 +1012,10 @@ test('the Menu story is one Default docs page over links, actions and a named ic
 })
 
 test('the Alert and Stack stories mirror the Astro story structure', () => {
-  const alert = read(join(storiesDir, 'components', 'AlertVariants.svelte'))
-  const stackDefault = read(join(storiesDir, 'components', 'StackDefault.svelte'))
+  const alert = read(join(storiesDir, 'components', 'AlertDefaultExample.svelte'))
+  const stackDefault = read(join(storiesDir, 'components', 'StackDefaultExample.svelte'))
   const stackGaps = read(join(storiesDir, 'components', 'StackGaps.svelte'))
 
-  assert.match(alert, /<Container size="content" padded>/, 'alerts go in one content Container')
   assert.match(alert, /<Stack>/, 'alerts are stacked rather than spaced with nested Containers')
   assert.doesNotMatch(
     alert,
@@ -1017,7 +1037,6 @@ test('the Alert and Stack stories mirror the Astro story structure', () => {
     'the story writes a block element on the consumer-owned description class',
   )
 
-  assert.match(stackDefault, /<Container size="content" padded>/, 'Stack sits in one Container')
   assert.match(stackDefault, /<Stack>/, 'the default Stack story shows the default gap')
 
   assert.match(stackGaps, /<Container size="content" padded>/)
@@ -1027,8 +1046,8 @@ test('the Alert and Stack stories mirror the Astro story structure', () => {
   }
 
   for (const [name, source] of [
-    ['AlertVariants', alert],
-    ['StackDefault', stackDefault],
+    ['AlertDefaultExample', alert],
+    ['StackDefaultExample', stackDefault],
     ['StackGaps', stackGaps],
   ]) {
     assert.ok(
@@ -1038,14 +1057,9 @@ test('the Alert and Stack stories mirror the Astro story structure', () => {
   }
 })
 
-test('the Fieldset story groups real controls, pairs a locked group with an enabled one, and uses the legend snippet', () => {
-  const story = read(join(storiesDir, 'components', 'FieldsetDefault.svelte'))
+test('the Fieldset example groups real controls, pairs a locked group with an enabled one, and uses the legend snippet', () => {
+  const story = read(join(storiesDir, 'components', 'FieldsetDefaultExample.svelte'))
 
-  assert.match(
-    story,
-    /<Container size="content" padded>/,
-    'the story sits in one content Container',
-  )
   assert.match(
     story,
     /<Stack gap="xlarge">/,
@@ -1058,7 +1072,7 @@ test('the Fieldset story groups real controls, pairs a locked group with an enab
     'the legend comes from the legend snippet, mirroring the Astro named slot',
   )
   assert.match(story, /<Field\b/, 'the story groups Field controls')
-  assert.match(story, /bind:value=/, 'the story exercises bind:value')
+  assert.match(story, /<Input\b/, 'the story renders real Input controls')
 
   assert.match(
     story,
@@ -1175,10 +1189,10 @@ test('the Stack stories share the Base/Stack title with one story per gap aspect
   )
 })
 
-test('the File Input and Range Input stories mirror the Astro States stories', () => {
+test('the File Input and Range Input stories mirror the Astro Default stories', () => {
   for (const [component, file, fixture, title] of [
-    ['FileInput', 'FileInput.stories.ts', 'FileInputStates.svelte', 'Forms/File Input'],
-    ['RangeInput', 'RangeInput.stories.ts', 'RangeInputStates.svelte', 'Forms/Range Input'],
+    ['FileInput', 'FileInput.stories.ts', 'FileInputDefault.svelte', 'Forms/File Input'],
+    ['RangeInput', 'RangeInput.stories.ts', 'RangeInputDefault.svelte', 'Forms/Range Input'],
   ]) {
     const files = readdirSync(storiesDir).filter((name) =>
       new RegExp(`^${component}.*\\.stories\\.ts$`).test(name),
@@ -1188,7 +1202,7 @@ test('the File Input and Range Input stories mirror the Astro States stories', (
     const story = read(join(storiesDir, file))
     assert.match(story, new RegExp(`title:\\s*'${title}'`), `${file} keeps the Astro title`)
     assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
-    assert.match(story, /export const States: Story =/, `${file} exports States, as Astro does`)
+    assert.match(story, /export const Default: Story =/, `${file} exports Default, as Astro does`)
     assert.match(
       story,
       new RegExp(`from '\\./components/${fixture}'`),
@@ -1197,14 +1211,9 @@ test('the File Input and Range Input stories mirror the Astro States stories', (
   }
 })
 
-test('the File Input story shows a hint, an error and a disabled field, and renders the chosen names', () => {
-  const states = read(join(storiesDir, 'components', 'FileInputStates.svelte'))
+test('the File Input example shows a hint, an error and a disabled field', () => {
+  const states = read(join(storiesDir, 'components', 'FileInputDefaultExample.svelte'))
 
-  assert.match(
-    states,
-    /<Container size="content" padded>/,
-    'the story sits in one content Container',
-  )
   assert.match(states, /<Stack gap="large">/, 'consecutive Fields go in a large Stack')
   assert.match(
     states,
@@ -1218,24 +1227,13 @@ test('the File Input story shows a hint, an error and a disabled field, and rend
   assert.match(states, /<FileInput\b/, 'the story renders the reviewed FileInput component')
   assert.match(
     states,
-    /accept="application\/pdf" multiple/,
+    /accept="application\/pdf"\s+multiple/,
     'the hint explains the real restriction',
-  )
-  assert.match(states, /bind:files=/, 'the story binds the FileList, so the names can be listed')
-  assert.match(
-    states,
-    /\.map\(\(file\) => file\.name\)/,
-    'the selected file names come from the platform FileList, not a prop',
-  )
-  assert.match(
-    states,
-    /<output for="file-notes">Attached: \{chosen\.join\(', '\)\}<\/output>/,
-    'the chosen names render in an output, so the list follows the selection',
   )
   assert.match(
     states,
     /PDF only\. You can attach several files\./,
-    'the hint still states what the control allows, whatever is chosen',
+    'the hint states what the control allows',
   )
   assert.match(
     states,
@@ -1255,50 +1253,36 @@ test('the File Input story shows a hint, an error and a disabled field, and rend
   )
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'FileInputStates must not carry story-only styles or non-Rocketship classes',
+    'FileInputDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 
-test('the Range Input story shows min/max, a step with a value output, an error and a disabled field', () => {
-  const states = read(join(storiesDir, 'components', 'RangeInputStates.svelte'))
+test('the Range Input example shows min/max, a step, an error and a disabled field', () => {
+  const states = read(join(storiesDir, 'components', 'RangeInputDefaultExample.svelte'))
 
-  assert.match(
-    states,
-    /<Container size="content" padded>/,
-    'the story sits in one content Container',
-  )
   assert.match(states, /<Stack gap="large">/, 'consecutive Fields go in a large Stack')
   assert.ok(
     (states.match(/<Field\b/g) ?? []).length === 3,
     'the story shows three fields: hint, error and disabled',
   )
   assert.match(states, /<RangeInput\b/, 'the story renders the reviewed RangeInput component')
-  assert.match(states, /min=\{1\} max=\{8\}/, 'the story binds the slider to a real range')
+  assert.match(states, /min=\{1\}\s+max=\{8\}/, 'the story binds the slider to a real range')
   assert.match(
     states,
     /step=\{25\}/,
     'the story shows a step, in place of ticks a styled range cannot draw',
   )
-  assert.match(
-    states,
-    /bind:value=\{rollout\}/,
-    'the story binds the value, so the output can track it',
-  )
-  assert.match(
-    states,
-    /<output for="range-workers">\{workers\}<\/output>/,
-    'the value output is an <output> bound for the slider, so it tracks the state',
-  )
+  assert.match(states, /\bvalue=\{4\}/, 'the story shows a starting value')
   assert.doesNotMatch(states, /<datalist\b/, 'a styled range draws no ticks, so no dead markup')
   assert.match(
     states,
-    /Rollout cannot go below/,
+    /You need approval to go above 50%/,
     'the error shows a rule min and max cannot encode',
   )
   assert.match(states, /\bdisabled\b/, 'the story shows a disabled field')
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'RangeInputStates must not carry story-only styles or non-Rocketship classes',
+    'RangeInputDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 

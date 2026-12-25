@@ -8,7 +8,8 @@ export default {
   parameters: {
     layout: 'fullscreen',
     // Copies the order of apps/astro/.storybook/preview.ts (decisions 147, 149), listing only the
-    // groups this host has. Radio Group is Svelte-only and follows Radio. Names match display names.
+    // groups this host has. Radio Group is Svelte-only and follows Radio,
+    // and Combobox, also Svelte-only, follows Select. Names match display names.
     // Themes/ is unlisted in Astro too, so it sorts after the listed groups.
     options: {
       storySort: {
@@ -40,6 +41,7 @@ export default {
             'Input',
             'Textarea',
             'Select',
+            'Combobox',
             'Checkbox',
             ['Default', 'Set'],
             'Radio',

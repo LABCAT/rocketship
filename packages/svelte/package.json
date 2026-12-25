@@ -23,6 +23,7 @@
     "./components/Button": "./src/components/Button.svelte",
     "./components/Card": "./src/components/Card.svelte",
     "./components/Checkbox": "./src/components/Checkbox.svelte",
+    "./components/Combobox": "./src/components/Combobox.svelte",
     "./components/Container": "./src/components/Container.svelte",
     "./components/Dialog": "./src/components/Dialog.svelte",
     "./components/Disclosure": "./src/components/Disclosure.svelte",

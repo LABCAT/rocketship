@@ -4781,3 +4781,368 @@ test('a disabled RangeInput keeps its value and cannot be moved by the user', as
   flushSync()
   assert.equal(instance.read(), 30, 'mounting does not disturb the value')
 })
+
+const fruit = `[
+  { value: 'ap', label: 'Apple' },
+  { value: 'ba', label: 'Banana', disabled: true },
+  { value: 'cr', label: 'Crème brûlée' },
+  { value: 'da', label: 'Date' },
+]`
+
+/** Mounts a Combobox in a form and returns what a person can do with it. */
+const mountCombobox = async (t, { attributes = '', initial = "''" } = {}) => {
+  const { window } = ensureClientDom()
+  installPopoverStandIn(window)
+  window.HTMLElement.prototype.togglePopover = function togglePopover(force) {
+    if (force) this.showPopover()
+    else this.hidePopover()
+  }
+  for (const name of ['Input', 'Popover', 'Combobox']) {
+    await writeClientComponent(name, loadComponentSource(name), { stable: true })
+  }
+  const Fixture = await loadFixtureComponent(
+    `ComboboxFixture-${randomUUID()}`,
+    `<script lang="ts">
+  import Combobox from './Combobox.svelte'
+  let value = $state(${initial})
+  let disabled = $state(false)
+  export const read = () => value
+  export const set = (next) => (value = next)
+  export const disable = () => (disabled = true)
+</script>
+<form>
+  <label for="fruit">Fruit</label>
+  <Combobox id="fruit" name="fruit" options={${fruit}} bind:value {disabled} ${attributes} />
+  <button type="button">Elsewhere</button>
+</form>`,
+  )
+
+  const target = window.document.createElement('div')
+  window.document.body.appendChild(target)
+  const instance = mount(Fixture, { target })
+  await tick()
+  t.after(async () => {
+    await unmount(instance)
+    target.remove()
+  })
+
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve))
+    await tick()
+  }
+  const input = () => target.querySelector('input[role="combobox"]')
+  const press = async (key, init = {}) => {
+    const event = new window.KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
+    input().dispatchEvent(event)
+    await settle()
+    return event
+  }
+  const type = async (words) => {
+    input().focus()
+    input().value = words
+    input().dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+  }
+  const click = async (element) => {
+    element.click()
+    await settle()
+  }
+  const leave = async () => {
+    target.querySelector('button').focus()
+    await settle()
+  }
+  const options = () => [...target.querySelectorAll('[role="option"]')]
+  const labels = () => options().map((option) => option.textContent.trim())
+  const option = (label) => options().find((node) => node.textContent.trim() === label)
+  const expanded = () => input().getAttribute('aria-expanded') === 'true'
+  const highlighted = () => {
+    const id = input().getAttribute('aria-activedescendant')
+    return id ? window.document.getElementById(id).textContent.trim() : null
+  }
+  const submitted = () => new window.FormData(target.querySelector('form')).get('fruit')
+  const status = () => target.querySelector('[role="status"]').textContent
+
+  return {
+    window,
+    target,
+    instance,
+    settle,
+    input,
+    press,
+    type,
+    click,
+    leave,
+    labels,
+    option,
+    expanded,
+    highlighted,
+    submitted,
+    status,
+  }
+}
+
+test('Combobox server-renders a closed, wired field with matching ids and no DOM to touch', async () => {
+  const Fixture = await loadInline(`<script lang="ts">
+  import Combobox from './Combobox.svelte'
+</script>
+<Combobox name="fruit" value="cr" options={${fruit}} />
+<Combobox />`)
+  const markup = visible(renderMarkup(Fixture))
+  const fields = markup.match(/<input[^>]*role="combobox"[^>]*>/g)
+  const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]
+
+  assert.equal(fields.length, 2)
+  assert.equal(attribute(fields[0], 'value'), 'Crème brûlée')
+  assert.equal(attribute(fields[0], 'aria-expanded'), 'false')
+  assert.equal(attribute(fields[0], 'autocomplete'), 'off')
+  assert.equal(attribute(fields[0], 'name'), undefined, 'the label is never submitted')
+  assert.notEqual(attribute(fields[0], 'id'), attribute(fields[1], 'id'))
+  assert.equal(attribute(fields[0], 'aria-controls'), `${attribute(fields[0], 'id')}-list`)
+  assert.match(markup, new RegExp(`id="${attribute(fields[0], 'aria-controls')}" role="listbox"`))
+  assert.match(markup, /<input type="hidden" name="fruit" value="cr"/)
+})
+
+test('Combobox takes its error state from aria-invalid only', async () => {
+  const Combobox = await loadComponent('Combobox')
+  const field = (props) => openingTag(renderMarkup(Combobox, props), 'input')
+
+  assert.match(field({ 'aria-invalid': 'true' }), /class="rs-input rs-input--invalid rs-combobox"/)
+  assert.match(field({ required: true }), /class="rs-input rs-combobox"/)
+})
+
+test('Combobox filters by label ignoring case and accents, and says how many match', async (t) => {
+  const { type, labels, status, highlighted, expanded, target } = await mountCombobox(t)
+
+  await type('CREME BRU')
+  assert.deepEqual(labels(), ['Crème brûlée'])
+  assert.equal(highlighted(), 'Crème brûlée', 'the first match is highlighted')
+  assert.equal(status(), '1 result')
+
+  await type('a')
+  assert.deepEqual(labels(), ['Apple', 'Banana', 'Date'])
+  assert.equal(status(), '3 results')
+
+  await type('zzz')
+  assert.deepEqual(labels(), [])
+  assert.equal(status(), 'No matches')
+  assert.equal(target.querySelector('.rs-combobox__empty').textContent, 'No matches')
+  assert.equal(expanded(), false, 'there is no list to announce')
+})
+
+test('Combobox takes the app’s own empty and results words', async (t) => {
+  const { type, status } = await mountCombobox(t, {
+    attributes: 'emptyText="Rien" resultsText={(count) => `${count} résultats`}',
+  })
+
+  await type('a')
+  assert.equal(status(), '3 résultats')
+  await type('zzz')
+  assert.equal(status(), 'Rien')
+})
+
+test('Combobox arrow keys move through enabled options and wrap, and Enter picks', async (t) => {
+  const { input, press, highlighted, expanded, instance, submitted, window } =
+    await mountCombobox(t)
+  input().focus()
+
+  await press('ArrowDown')
+  assert.equal(expanded(), true)
+  assert.equal(highlighted(), 'Apple')
+  await press('ArrowDown')
+  assert.equal(highlighted(), 'Crème brûlée', 'the disabled Banana is skipped')
+  await press('ArrowDown')
+  await press('ArrowDown')
+  assert.equal(highlighted(), 'Apple', 'Down wraps')
+  await press('ArrowUp')
+  assert.equal(highlighted(), 'Date', 'Up wraps')
+
+  const enter = await press('Enter')
+  assert.equal(enter.defaultPrevented, true, 'Enter with the list open never submits')
+  assert.equal(expanded(), false)
+  assert.equal(input().value, 'Date')
+  assert.equal(instance.read(), 'da')
+  assert.equal(submitted(), 'da')
+  assert.equal(window.document.activeElement, input(), 'focus stays in the field')
+  assert.equal((await press('Enter')).defaultPrevented, false, 'closed, Enter is the form’s')
+})
+
+test('Combobox shows every option on opening a chosen field, with the choice highlighted', async (t) => {
+  const { input, press, labels, highlighted, option } = await mountCombobox(t, { initial: "'da'" })
+  input().focus()
+
+  await press('ArrowDown')
+  assert.equal(labels().length, 4)
+  assert.equal(highlighted(), 'Date')
+  assert.ok(option('Date').classList.contains('rs-combobox__option--selected'))
+})
+
+test('Combobox Escape closes the open list only, and Enter with no highlight never submits', async (t) => {
+  const { type, press, expanded, input } = await mountCombobox(t)
+
+  await type('a')
+  const escape = await press('Escape')
+  assert.equal(escape.defaultPrevented, true)
+  assert.equal(expanded(), false)
+  assert.equal(input().value, 'a', 'Escape keeps the text')
+  assert.equal((await press('Escape')).defaultPrevented, false, 'a second Escape is the Dialog’s')
+
+  await type('zzz')
+  assert.equal((await press('Enter')).defaultPrevented, true)
+})
+
+test('Combobox picks by click, and never a disabled option by any route', async (t) => {
+  const { input, click, option, type, press, leave, instance, expanded, window } =
+    await mountCombobox(t)
+
+  input().focus()
+  await click(input())
+  await click(option('Banana'))
+  assert.equal(instance.read(), '')
+  assert.equal(expanded(), true)
+
+  const mousedown = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true })
+  option('Date').dispatchEvent(mousedown)
+  assert.equal(mousedown.defaultPrevented, true, 'pressing an option keeps focus in the field')
+  await click(option('Date'))
+  assert.equal(instance.read(), 'da')
+  assert.equal(expanded(), false)
+
+  await type('banana')
+  await press('Enter')
+  await leave()
+  assert.equal(instance.read(), 'da')
+  assert.equal(input().value, 'Date')
+})
+
+test('Combobox settles on leaving: unmatched text goes back, a spelled-out label picks', async (t) => {
+  const { type, leave, input, instance, expanded, submitted } = await mountCombobox(t, {
+    initial: "'ap'",
+  })
+
+  await type('Dat')
+  await leave()
+  assert.equal(input().value, 'Apple')
+  assert.equal(instance.read(), 'ap')
+  assert.equal(expanded(), false)
+
+  await type('creme brulee')
+  await leave()
+  assert.equal(input().value, 'Crème brûlée')
+  assert.equal(instance.read(), 'cr')
+
+  await type('')
+  assert.equal(instance.read(), '', 'clearing the text clears the value')
+  await leave()
+  assert.equal(input().value, '')
+  assert.equal(submitted(), '')
+})
+
+test('Combobox follows a value set from outside and goes back on form reset', async (t) => {
+  const { instance, input, target, settle, submitted } = await mountCombobox(t, { initial: "'ap'" })
+
+  instance.set('da')
+  await settle()
+  assert.equal(input().value, 'Date')
+  assert.equal(submitted(), 'da')
+
+  instance.set('nothing listed')
+  await settle()
+  assert.equal(input().value, '')
+  assert.equal(submitted(), '', 'only a listed option is submitted')
+
+  target.querySelector('form').reset()
+  await settle()
+  await settle()
+  assert.equal(input().value, 'Apple')
+  assert.equal(instance.read(), 'ap')
+})
+
+test('Combobox leaving an untouched field keeps a value its options do not list yet', async (t) => {
+  const { input, instance, leave, settle } = await mountCombobox(t, { initial: "'later'" })
+
+  input().focus()
+  await settle()
+  await leave()
+  assert.equal(instance.read(), 'later')
+})
+
+test('Combobox hydrates the server markup, keeping its ids', async (t) => {
+  const { window } = ensureClientDom()
+  for (const name of ['Input', 'Popover', 'Combobox']) {
+    await writeClientComponent(name, loadComponentSource(name), { stable: true })
+  }
+  const source = `<script lang="ts">
+  import Combobox from './Combobox.svelte'
+</script>
+<Combobox name="fruit" value="cr" options={${fruit}} />`
+  const server = renderMarkup(await loadInline(source))
+  const Fixture = await loadFixtureComponent(`ComboboxHydrate-${randomUUID()}`, source)
+  const { hydrate } = await import(
+    pathToFileURL(join(dirname(require.resolve('svelte/package.json')), 'src', 'index-client.js'))
+      .href
+  )
+
+  const target = window.document.createElement('div')
+  target.innerHTML = server
+  window.document.body.appendChild(target)
+  const field = target.querySelector('[role="combobox"]')
+  const ids = () => [...target.querySelectorAll('[id]')].map((node) => node.id)
+  const before = ids()
+  const instance = hydrate(Fixture, { target, recover: false })
+  await tick()
+  t.after(async () => {
+    await unmount(instance)
+    target.remove()
+  })
+
+  assert.equal(target.querySelector('[role="combobox"]'), field, 'the server field is kept')
+  assert.deepEqual(ids(), before)
+  assert.equal(field.getAttribute('aria-controls'), before[1])
+  assert.equal(field.value, 'Crème brûlée')
+})
+
+test('Combobox required and disabled behave as a form control does', async (t) => {
+  const { input, instance, settle, press, expanded, target } = await mountCombobox(t, {
+    attributes: 'required',
+  })
+
+  assert.equal(input().validity.valueMissing, true)
+  instance.set('ap')
+  await settle()
+  assert.equal(input().validity.valid, true)
+
+  input().focus()
+  await press('ArrowDown')
+  instance.disable()
+  await settle()
+  assert.equal(expanded(), false)
+  assert.equal(input().disabled, true)
+  assert.equal(target.querySelector('input[type="hidden"]').disabled, true)
+})
+
+test('Combobox names its list after the field’s label and runs the consumer’s handlers', async (t) => {
+  const { input, press, target, expanded, type } = await mountCombobox(t, {
+    attributes: "onkeydown={(event) => event.key === 'ArrowDown' && event.preventDefault()}",
+  })
+
+  input().focus()
+  await press('ArrowDown')
+  assert.equal(expanded(), false, 'a prevented key is left to the consumer')
+  await type('a')
+  const list = target.querySelector('[role="listbox"]')
+  assert.equal(list.getAttribute('aria-labelledby'), target.querySelector('label').id)
+})
+
+test('Combobox styles match the Menu panel, keep a forced-colours highlight and scroll', async () => {
+  const css = await compileStyleBlock(styleBlockOf('Combobox'))
+
+  assert.match(css, /inline-size: anchor-size\(width\)/)
+  assert.match(css, /\.rs-combobox__list\s*\{[^}]*overflow-y: auto/)
+  assert.match(css, /forced-colors: active[\s\S]*Highlight/)
+  assert.match(css, /--rs-combobox-option-active-bg/)
+})

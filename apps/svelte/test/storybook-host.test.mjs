@@ -1016,6 +1016,29 @@ test('the Menu story is one Default docs page over links, actions and a named ic
   assert.match(preview, /'Dialog',\s*'Menu',\s*'Popover',/, 'Menu follows Dialog in the sort order')
 })
 
+test('the Combobox story is one Default docs page over a filled, an invalid and a disabled field', () => {
+  const files = readdirSync(storiesDir).filter((name) => /^Combobox.*\.stories\.ts$/.test(name))
+  assert.deepEqual(files, ['Combobox.stories.ts'])
+
+  const story = read(join(storiesDir, 'Combobox.stories.ts'))
+  assert.match(story, /title:\s*'Forms\/Combobox'/)
+  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the Combobox story must enable a11y')
+  assert.match(story, /export const Default/)
+
+  const example = read(join(storiesDir, 'components', 'ComboboxDefaultExample.svelte'))
+  for (const id of ['combobox-default', 'combobox-invalid', 'combobox-disabled']) {
+    assert.ok(example.includes(`<Label for="${id}">`), `${id} is labelled`)
+  }
+  assert.match(example, /aria-invalid="true"\s+aria-describedby="combobox-invalid-error"/)
+
+  const page = read(join(storiesDir, 'components', 'ComboboxDefault.svelte'))
+  assert.ok(page.includes("import exampleSource from './ComboboxDefaultExample.svelte?raw'"))
+  assert.ok(page.includes('<ComboboxDefaultExample />'), 'the page renders the live example')
+  for (const id of ['props-caption', 'hooks-caption']) {
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+})
+
 test('the Alert and Stack stories mirror the Astro story structure', () => {
   const alert = read(join(storiesDir, 'components', 'AlertDefaultExample.svelte'))
   const stackDefault = read(join(storiesDir, 'components', 'StackDefaultExample.svelte'))
@@ -1099,6 +1122,7 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     'Label.stories.ts': 'Forms/Label',
     'Label.markers.stories.ts': 'Forms/Label',
     'Input.stories.ts': 'Forms/Input',
+    'Combobox.stories.ts': 'Forms/Combobox',
     'Textarea.stories.ts': 'Forms/Textarea',
     'Select.stories.ts': 'Forms/Select',
     'Checkbox.stories.ts': 'Forms/Checkbox',
@@ -1392,6 +1416,7 @@ test('the Svelte Forms/ order is the wrappers, then the controls with Radio Grou
     'Input',
     'Textarea',
     'Select',
+    'Combobox',
     'Checkbox',
     'Radio',
     'Radio Group',

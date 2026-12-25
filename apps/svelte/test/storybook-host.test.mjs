@@ -252,6 +252,42 @@ test('the Scroll and Table docs pages show the example, its source and the API t
   }
 })
 
+test('the Disclosure stories mirror the Astro files: Default, then the Accordion aspect', () => {
+  const files = readdirSync(storiesDir).filter((name) =>
+    /^(Disclosure|Accordion).*\.stories\.ts$/.test(name),
+  )
+  assert.deepEqual(files.sort(), ['Disclosure.accordion.stories.ts', 'Disclosure.stories.ts'])
+
+  for (const [file, exportName, component] of [
+    ['Disclosure.stories.ts', 'Default', 'DisclosureDefault'],
+    ['Disclosure.accordion.stories.ts', 'Accordion', 'DisclosureAccordion'],
+  ]) {
+    const source = read(join(storiesDir, file))
+    assert.match(source, /title:\s*'Components\/Disclosure'/)
+    assert.match(source, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.ok(source.includes(`import ${component} from './components/${component}.svelte'`))
+    assert.deepEqual(
+      [...source.matchAll(/export const (\w+)/g)].map((match) => match[1]),
+      [exportName],
+    )
+
+    const page = storyComponent(component)
+    assert.match(page, /<Container size="content" padded>\s*<Stack gap="large">/)
+    assert.ok(page.includes(`import exampleSource from './${component}Example.svelte?raw'`))
+    assert.ok(page.includes(`<${component}Example />`), `${component} renders the live example`)
+    assert.match(page, /aria-labelledby="usage-heading"><code>\{exampleSource\}<\/code><\/pre>/)
+  }
+
+  const page = storyComponent('DisclosureDefault')
+  for (const id of ['props-caption', 'snippets-caption', 'hooks-caption']) {
+    assert.match(page, new RegExp(`<Scroll tabindex="0" role="region" aria-labelledby="${id}">`))
+    assert.ok(page.includes(`<span id="${id}">`), `${id} is the table's caption`)
+  }
+
+  const accordion = storyComponent('DisclosureAccordionExample')
+  assert.equal((accordion.match(/<Disclosure name="plans"/g) ?? []).length, 3)
+})
+
 test('the Figure stories are a Default docs page and a Portrait aspect', () => {
   const stories = readdirSync(storiesDir).filter((name) => /^Figure.*\.stories\.ts$/.test(name))
   assert.deepEqual(stories.sort(), ['Figure.portrait.stories.ts', 'Figure.stories.ts'])

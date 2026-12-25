@@ -20,7 +20,6 @@
       "default": "./dist/index.js"
     },
     "./components/Alert": "./src/components/Alert.svelte",
-    "./components/Accordion": "./src/components/Accordion.svelte",
     "./components/Button": "./src/components/Button.svelte",
     "./components/Card": "./src/components/Card.svelte",
     "./components/Checkbox": "./src/components/Checkbox.svelte",

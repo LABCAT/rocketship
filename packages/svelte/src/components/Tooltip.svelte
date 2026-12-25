@@ -25,6 +25,17 @@
   /** Releases a dismissed tooltip focus has left, unless the pointer is still over it. */
   const onFocusOut = (event: FocusEvent) => release(event, ':hover')
 
+  /** Releases any dismissed tooltip the pointer has moved onto something outside it,
+   *  unless focus is still inside that tooltip. */
+  const onPointerOver = (event: PointerEvent) => {
+    document.querySelectorAll(`.${DISMISSED}`).forEach((block) => {
+      const target = event.target as Node | null
+      if (block && !block.contains(target) && !block.matches(':focus-within')) {
+        block.classList.remove(DISMISSED)
+      }
+    })
+  }
+
   let mounted = 0
 
   /**
@@ -36,12 +47,14 @@
       document.addEventListener('keydown', dismiss)
       document.addEventListener('pointerout', onPointerOut)
       document.addEventListener('focusout', onFocusOut)
+      document.addEventListener('pointerover', onPointerOver)
     }
     return () => {
       if (--mounted > 0) return
       document.removeEventListener('keydown', dismiss)
       document.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('focusout', onFocusOut)
+      document.removeEventListener('pointerover', onPointerOver)
     }
   }
 </script>

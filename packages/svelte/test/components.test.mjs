@@ -2662,17 +2662,17 @@ test('Menu button ignores arrow keys held with Alt, Ctrl or Meta', async (t) => 
 test('Menu skips aria-disabled items and never follows or activates them', async (t) => {
   const { window, target, instance, button, open, press, focused, settle } = await mountMenu(
     t,
-    `<Menu>{#snippet trigger()}Account{/snippet}
+    `<Menu onclickcapture={() => captures.push('capture')}>{#snippet trigger()}Account{/snippet}
   <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#archive"
-    aria-disabled="true">Archive</a>
+    aria-disabled="true" onclick={() => chosen.push('archive')}>Archive</a>
   <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#home"
     onclick={() => chosen.push('home')}>Home</a>
   <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
-    aria-disabled="true">Delete</button>
+    aria-disabled="true" onclick={() => chosen.push('delete')}>Delete</button>
   <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
     onclick={() => chosen.push('logout')}>Log out</button>
 </Menu>`,
-    menuScript,
+    `${menuScript}\nexport const captures: string[] = []`,
   )
 
   await open()
@@ -2697,7 +2697,9 @@ test('Menu skips aria-disabled items and never follows or activates them', async
     await settle()
     assert.ok(click.defaultPrevented, `${item.textContent} click is prevented`)
     assert.equal(button().getAttribute('aria-expanded'), 'true', `${item.textContent} keeps it open`)
+    assert.deepEqual(instance.chosen, [], `${item.textContent} does not run its own handler`)
   }
+  assert.equal(instance.captures.length, 2, "a consumer's onclickcapture still runs")
 
   let followed = 0
   disabledLink.addEventListener('click', () => (followed += 1))
@@ -2705,7 +2707,7 @@ test('Menu skips aria-disabled items and never follows or activates them', async
   const space = await press(' ')
   assert.equal(button().getAttribute('aria-expanded'), 'true', 'Space keeps the menu open')
   assert.equal(followed, 0, 'Space does not follow the aria-disabled link')
-  assert.equal(space.defaultPrevented, false)
+  assert.equal(space.defaultPrevented, true, 'Space on the aria-disabled link does not scroll')
   assert.equal(window.document.activeElement, disabledLink)
   assert.deepEqual(instance.chosen, [])
 

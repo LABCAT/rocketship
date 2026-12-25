@@ -38,6 +38,7 @@
     class: className = '',
     id,
     onclick,
+    onclickcapture,
     onkeydown,
     ontoggle,
     ...attrs
@@ -141,22 +142,34 @@
       event.preventDefault()
       buttonElement?.focus()
       close()
-    } else if (event.key === ' ' && current >= 0 && list[current].matches('a')) {
-      // Space activates a button natively, but only scrolls on a link.
-      event.preventDefault()
-      list[current].click()
+    } else if (event.key === ' ') {
+      const target = event.target as HTMLElement
+      if (current >= 0 && list[current].matches('a')) {
+        // Space activates a button natively, but only scrolls on a link.
+        event.preventDefault()
+        list[current].click()
+      } else if (target.matches('a[role="menuitem"][aria-disabled="true"]')) {
+        // A click focuses a disabled link, where Space would scroll the page.
+        event.preventDefault()
+      }
     }
+  }
+
+  /**
+   * An aria-disabled item never runs its own handler: stopping the click here, before it reaches
+   * the item, also covers Enter and Space on a disabled button, which the browser turns into a click.
+   */
+  const handleClickCapture: HTMLAttributes<HTMLDivElement>['onclickcapture'] = (event) => {
+    onclickcapture?.(event)
+    if (!(event.target as Element).closest('[role="menuitem"][aria-disabled="true"]')) return
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   /** Choosing an item closes the menu, after the item's own handler has run. */
   const handleClick: HTMLAttributes<HTMLDivElement>['onclick'] = (event) => {
     onclick?.(event)
-    const item = (event.target as Element).closest('[role="menuitem"]')
-    if (!item) return
-    if (item.getAttribute('aria-disabled') === 'true') {
-      event.preventDefault()
-      return
-    }
+    if (!(event.target as Element).closest('[role="menuitem"]')) return
     close()
   }
 
@@ -195,6 +208,7 @@
   aria-labelledby={labelledBy}
   class={classes}
   onclick={handleClick}
+  onclickcapture={handleClickCapture}
   onkeydown={handleKeydown}
   ontoggle={handleToggle}
 >

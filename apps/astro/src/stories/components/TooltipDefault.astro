@@ -1,20 +1,133 @@
 ---
-import Button from '@labcat2020/rocketship/components/Button'
 import Container from '@labcat2020/rocketship/components/Container'
-import Tooltip from '@labcat2020/rocketship/components/Tooltip'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
+import Stack from '@labcat2020/rocketship/components/Stack'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import TooltipDefaultExample from './TooltipDefaultExample.astro'
+import exampleSource from './TooltipDefaultExample.astro?raw'
+
+const attributes = [
+  { name: 'class', type: 'string', default: '—', description: 'Added to the <span>.' },
+]
+
+const classes = [
+  {
+    name: 'rs-tooltip__content',
+    description:
+      'The text. Add role="tooltip" and an id, then set aria-describedby on the element it describes to that id. If the tooltip is that element’s only name, use aria-labelledby instead.',
+  },
+]
+
+const hooks = [
+  { name: '--rs-tooltip-max-inline-size', default: '280px' },
+  { name: '--rs-tooltip-offset', default: '--rs-space-2' },
+  { name: '--rs-tooltip-border-width', default: '--rs-border-width-sm' },
+  { name: '--rs-tooltip-border-radius', default: '--rs-radius-sm' },
+  { name: '--rs-tooltip-padding-block', default: '--rs-space-1' },
+  { name: '--rs-tooltip-padding-inline', default: '--rs-space-2' },
+]
 ---
 
 <Container size="content" padded>
-  <Tooltip>
-    <Button aria-describedby="tooltip-deploy">Deploy</Button>
-    <span class="rs-tooltip__content" role="tooltip" id="tooltip-deploy">
-      Builds the main branch and publishes it to production.
-    </span>
-  </Tooltip>
-  <Tooltip>
-    <Button variant="secondary" aria-describedby="tooltip-rollback">Roll back</Button>
-    <span class="rs-tooltip__content" role="tooltip" id="tooltip-rollback">
-      Restores the previous release.
-    </span>
-  </Tooltip>
+  <Stack gap="large">
+    <Typography as="article">
+      <h1>Tooltip</h1>
+      <p>
+        A tooltip is a short label that appears when someone hovers over or tabs to an element, like
+        an icon button. Pressing the Escape key hides it. Tooltips only hold plain text. If you need
+        a link or a button inside one, use the Popover component instead.
+      </p>
+    </Typography>
+
+    <TooltipDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="classes-caption"
+      ><Table
+        ><span slot="caption" id="classes-caption">Element classes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Class</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+  </Stack>
 </Container>

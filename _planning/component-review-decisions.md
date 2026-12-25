@@ -1086,20 +1086,55 @@ Decisions from the line-by-line review of the Astro library with Shane, started 
 
 - `Base/Typography` → `Default` (`Typography.stories.tsx`, `TypographyDefault.astro`, example `TypographyDefaultExample.astro`): what Typography is for (prose you don't write classes for), that headings grow with their container, and that components and classes inside it keep their own styles (decision 142). The example is a short release note with a heading, paragraphs, inline code, a list and a link. Tables: props and attributes (`as`, `html` with a "trusted HTML only" note, `class`) and the size hooks, one row per step, because each step has its own hook (`--rs-typography-h1-size`, `-sm`, `-lg`).
 - The 250-line terms document stays as its own aspect, `Base/Typography` → `Prose` (`Typography.prose.stories.tsx`, `TypographyProse.astro`), the full specimen of every element. Sort order `Default`, `Prose`; the stale `TermsStyleDocument` entry in `preview.ts` is gone.
+- **Amended 2026-12-19 (RCL-21):** Shane: the wrappers go Label, Field, Fieldset, smallest to largest, the way a form is built up. The controls keep their order.
 
-### 146. Docs page tables scroll inside `<Scroll>`
+### 148. Every component's first story is `Default`, its docs page
 
-**Applied 2026-11-01 (RCL-08, RCL-21)** without a question, following decisions 40 and 41.
+**Applied 2026-11-01 (RCL-21)** without a question, following decisions 119, 125, 140 and 145.
 
-- At 375px the five docs pages overflowed sideways, up to 448px wide, because the API tables' long type strings cannot wrap. Each table now sits in `<Scroll tabindex="0" role="region" aria-labelledby="…">`, named by its caption (`<span slot="caption" id="props-caption">`). `rocketship-stories.mdc` and the docs page template say the same, so new pages start this way.
+- The other 18 components get the decision 80 page: Stack, Scroll, Field, Fieldset, Label, Input, Textarea, Select, Checkbox, Radio, File Input, Range Input, Table, Figure, Alert, Dialog, Popover, Tooltip.
+- `Default` replaces `States` (Input, Textarea, Select, Checkbox, Radio, File Input, Range Input), `Markers` (Label), `Variants` (Alert) and `Horizontal` (Scroll), as `Variants` did on Button. This changes how decision 29 names stories, not what it asks: states and variants still sit together in one example. `Gaps`, `Vertical`, `Set`, `Striped` and `Portrait` stay as aspects, unchanged.
+- Examples are the old canvases without their Container. Dialog, Popover and Tooltip sit in a plain `<div>`, because the page's Stack would stretch the trigger, and so the anchor (decision 87). Tooltip's buttons gain `{' '}` (decision 140). Scroll's example drops one of three rows, because the whole table is now shown as usage code.
+- Hooks tables list opt-in hooks only, so Stack, whose gap is a modifier-owned local, has none, and Label leaves out `--rs-label-offset`, which inline Field sets.
+- Disclosure's tables move into `<Scroll>`, as decision 146 asks of every docs page. It is the page the rule names as its reference.
+- Astro drops the space when `<code>` starts a line in prose, as it does between components (decision 140), so those lines end in `{' '}`. Fixed on the pages in this change. Colors, Spacing, Borders, Shadows and Typography's `Prose` still have the gap.
+- The Svelte stories keep their old names until they are ported (a Daruma task).
+- **Amended 2026-12-19:** Shane: "It draws no box." doesn't feel very human. The 18 descriptions were rewritten in his voice (the human-writing skill): full sentences, "it's" and "you", and no clipped one-line statements. Fieldset's line about the browser's default border was later cut: it only made sense to readers who already knew the default. The facts and the tables are unchanged.
+- **Amended 2026-12-19 (RCL-21):** Shane found the Label example confusing: one form mixed an unmarked, a required and an optional field. Other systems show one case per example (GOV.UK, Primer) and mark only the rarer kind (Carbon). So `Default` is one plain field, and a `Required and optional` story shows each approach in its own small form.
 
-### 147. Form stories get their own `Forms/` group; both groups sort by type
+### 149. Introduction is the homepage; Using Themes is its own page
 
-**Agreed 2026-11-01 (RCL-08, RCL-21).**
+**Agreed 2026-11-01 (RCL-21).** RCL-21 asks for a public homepage, foundations, components and how to use themes. It sets no sidebar order.
 
-- `Components/` was one flat list of 18 mixed items, and Dialog, Popover, File Input and Range Input were missing from the sort order. Shane: forms go in their own group; `Foundations/` and `Base/` stay as they are.
-- `Forms/`: Field, Fieldset, Label, Input, Textarea, Select, Checkbox, Radio, File Input, Range Input (wrappers, text controls, choices, native-part controls).
-- `Components/` is not split further at 8 items. Order: Card, Table, Figure, Alert, Disclosure, Dialog, Popover, Tooltip (content on the page first, then what opens on demand).
+- `'Introduction'` goes first in the sort order in `preview.ts`. The site opens on the first story, so it is the homepage. Shane approved it, and the two `Default` entries for Scroll and Checkbox that follow the renames in decision 148.
+- `Themes/` is not listed in the sort order. Shane had the entry removed, because nothing asked for it. Unlisted groups sort after the listed ones.
+- Shane: Grid's three-column story goes before the four-column one, as decision 119 meant. The sort order listed `ThreeColumns` and `FourColumns`, but it matches display names, so neither matched and they sorted alphabetically. It now lists `Three Columns` and `Four Columns`.
+- `Introduction` (`Introduction.stories.tsx`, `IntroductionDocument.astro`) is the base README's pitch, features, install and usage. It adds no new claims and no internal links, because the sidebar is beside it.
+- `Themes/Using Themes` (`Themes.stories.tsx`, `ThemesDocument.astro`) covers what a user can do today: tokens on `:root` with `light-dark()`, forcing a mode with `color-scheme`, and a component's hooks. Planet themes are not mentioned, because they have not shipped (`rocketship-story-copy.mdc`).
+- It says `:root` because aliases, such as `--rs-color-danger-text`, resolve where they are declared, so overriding the token they point to on a section does not reach them. Checked in Chromium while `--rs-color-accent-text` was still an alias: a section override of `--rs-color-accent` changed a primary fill but not a secondary label.
+- It says "after Rocketship's styles" because both are `:root` rules of equal weight: a theme loaded first changed nothing.
+- The example sets the accent, its hover and `--rs-color-accent-text` together, because each is its own token (decision 138, and main's flame-orange tokens, where `color-accent-text` stopped being an alias): with the accent alone, the hover stayed the old colour. It uses teal, so the change shows against the orange default.
+
+### 150. Force a mode on `:root`, in a stylesheet
+
+**Found 2026-11-01 (RCL-21).** Corrects `rocketship-themes.mdc`, which said a picker could set `color-scheme` on any subtree.
+
+- Vite 8's CSS minifier is Lightning CSS. In the Storybook build it lowers `light-dark()` to `var(--lightningcss-light, …) var(--lightningcss-dark, …)`, and a `color-scheme` declaration in a stylesheet compiles to set those two variables.
+- The tokens are declared on `:root`, so they resolve there and descendants inherit one value: `--rs-color-surface` computes to `#fff`. In Chromium, against the static Storybook, a Card under `color-scheme: dark` stayed white on a light page, both with the rule as Lightning CSS compiles it and with an inline style. A `:root` rule does flip the tokens. Native `light-dark()` on a plain page flips per section.
+- This is why the Storybook colour-scheme addon rewrites the `prefers-color-scheme` media rules as well as setting `color-scheme` on `:root`.
+- So the themes page says `:root`, warns against sections and inline styles, and has no live example of a forced mode.
+- Checked with the repo's Lightning CSS and the static Storybook, not in a consumer app: `apps/astro` builds no pages. Whether a build lowers `light-dark()` depends on its browser targets, so the page says the minifier "can" do this.
+- Open: whether forcing one section's mode should work. It would need the tokens to resolve per element under Lightning CSS, or a CSS target that keeps native `light-dark()`.
+
+### 151. Using Themes shows the import and how to go without it
+
+**Applied 2026-12-19 (RCL-21).**
+
+- Shane asked for both: how to import the default theme, and that the library works without one.
+- "The default theme": `import '@labcat2020/rocketship/styles'` once in the base layout. It sets every token on `:root` with light and dark values and styles the page (background, text colour, font).
+- "Without a theme": leave out the import; components carry the default theme's values. Add `:root { color-scheme: light dark; }` for dark mode. The page's background, text colour and font are then the consumer's.
+- Checked in Chromium against a Storybook build with no theme: light mode is unchanged; with no `color-scheme` rule components stay light on a dark OS, and with it they switch. Axe's dark-mode failures were all text that sits straight on the unstyled page, so it needs a page background. Without the reset, Container is 32px wider than its size and every story measured 407px at 375px; with the reset nothing overflows.
+- **Amended 2026-12-19:** Shane agreed Container sets its own `box-sizing: border-box`, as Button and Dialog do, so it works standalone (decision 6) and the page no longer asks for a reset. A check of every component without the theme found Container the only one whose own size changed. Table is unaffected, because browsers make `<table>` `border-box` by default. `Container.svelte` needs the same line (a Daruma task).
 
 ## Parked for later
 

@@ -13,115 +13,108 @@
   const classes = $derived(['rs-disclosure', className].filter(Boolean).join(' '))
 </script>
 
-<details {...attrs} class={classes}>
-  {#if summary}
-    <summary class="rs-disclosure__summary">{@render summary()}</summary>
-  {/if}
-  {@render children?.()}
-</details>
+<svelte:element this={as} {...attrs} class={classes} open={open} ontoggle={onToggle}>
+  <summary class="rs-disclosure__summary">
+    <span class="rs-disclosure__label">
+      {#if summary}{summary}{:else if summarySlot}{@render summarySlot()}{/if}
+    </span>
+    <span class="rs-disclosure__indicator" aria-hidden="true"></span>
+  </summary>
+  <div class="rs-disclosure__panel">
+    {@render children?.()}
+  </div>
+</svelte:element>
 
 <style lang="scss">
   @use '@labcat2020/rocketship/styles/mixins' as *;
 
   :global {
-    /// `interpolate-size` lets the panel's height transition to and from `auto`. Browsers without
-    /// it open and close instantly; the chevron still turns.
     .rs-disclosure {
-      --rs-disclosure-duration: var(
-        --rs-disclosure-transition-duration,
-        #{rs-token(transition-medium)}
+      --rs-disclosure-duration: var(--rs-transition-fast, 140ms);
+      --rs-disclosure-font-size: var(--rs-font-size-md, #{to-rem(16)});
+      border: var(--rs-disclosure-border-width, var(--rs-border-width-sm, 1px)) solid
+        var(--rs-disclosure-border-color, var(--rs-color-border, #c8d2eb));
+      border-radius: var(--rs-disclosure-border-radius, var(--rs-radius-md, 10px));
+      color: var(--rs-disclosure-color, var(--rs-color-fg, #131a2f));
+      font-family: var(
+        --rs-font-family-sans,
+        'Inter',
+        'Segoe UI',
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif
       );
-      --rs-disclosure-icon-turn: 0deg;
-      --rs-disclosure-panel-block-size: auto;
-      --rs-disclosure-panel-padding-block-end: 0px;
-      interpolate-size: allow-keywords;
-      border: var(--rs-disclosure-border-width, #{rs-token(border-width-sm)}) solid
-        var(--rs-disclosure-border-color, #{rs-token(color-border)});
-      border-radius: var(--rs-disclosure-border-radius, #{rs-token(radius-md)});
 
-      /// The panel collapses to zero only where `:open` can restore it; elsewhere the browser's
-      /// own closed state hides it.
-      @supports selector(:open) {
-        --rs-disclosure-panel-block-size: 0px;
-      }
-
-      &:open {
-        --rs-disclosure-icon-turn: 180deg;
-        --rs-disclosure-panel-block-size: auto;
-        --rs-disclosure-panel-padding-block-end: var(
-          --rs-disclosure-padding-block,
-          #{rs-token(space-4)}
-        );
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        --rs-disclosure-duration: 0s;
-      }
-
-      /// `display: block` drops the native marker in Chromium and Firefox; WebKit's marker is its
-      /// own part. The chevron is painted on `::after`, so the summary stays one text box.
       &__summary {
-        display: block;
-        position: relative;
-        border-radius: inherit;
-        color: var(--rs-disclosure-summary-color, #{rs-token(color-fg)});
+        align-items: center;
         cursor: pointer;
-        font-weight: var(--rs-disclosure-summary-font-weight, #{rs-token(font-weight-semibold)});
-        line-height: #{rs-token(line-height-tight)};
-        padding-block: var(--rs-disclosure-padding-block, #{rs-token(space-4)});
-        padding-inline: var(--rs-disclosure-padding-inline, #{rs-token(space-4)});
-        padding-inline-end: calc(
-          var(--rs-disclosure-padding-inline, #{rs-token(space-4)}) + #{rs-token(space-5)}
-        );
+        display: flex;
+        font-size: var(--rs-disclosure-summary-font-size, var(--rs-disclosure-font-size));
+        font-weight: var(--rs-font-weight-medium, 500);
+        gap: var(--rs-space-2, 8px);
+        justify-content: space-between;
+        line-height: var(--rs-line-height-tight, 1.2);
+        list-style: none;
+        padding-block: var(--rs-disclosure-summary-padding-block, var(--rs-space-3, 12px));
+        padding-inline: var(--rs-disclosure-summary-padding-inline, var(--rs-space-4, 16px));
 
         &::-webkit-details-marker {
           display: none;
         }
 
-        /// A border chevron, so forced colours repaint it as text. It turns through a variable the
-        /// open state sets, and centres on the first line wherever the summary wraps. The last
-        /// step moves it back along its diagonal, so the drawn corner, not the box, is centred.
-        &::after {
-          position: absolute;
-          block-size: 8px;
-          border-color: var(--rs-disclosure-icon-color, #{rs-token(color-muted)});
-          border-style: solid;
-          border-width: 0 #{rs-token(border-width-md)} #{rs-token(border-width-md)} 0;
-          content: '';
-          inline-size: 8px;
-          inset-block-start: calc(var(--rs-disclosure-padding-block, #{rs-token(space-4)}) + 0.5lh);
-          inset-inline-end: var(--rs-disclosure-padding-inline, #{rs-token(space-4)});
-          transform: translateY(-50%) rotate(calc(45deg + var(--rs-disclosure-icon-turn)))
-            translate(-25%, -25%);
-          transition: transform var(--rs-disclosure-duration) ease;
-        }
-
         &:focus-visible {
-          outline: 2px solid #{rs-token(color-focus-ring)};
-          outline-offset: 2px;
+          outline: 2px solid var(--rs-color-focus-ring, #296dff);
+          outline-offset: -2px;
         }
       }
 
-      /// The panel is the browser's own content slot, so content needs no wrapper. It pads only
-      /// when open: a closed slot keeps its box. `allow-discrete` keeps it visible until the
-      /// closing height transition ends.
-      &::details-content {
-        display: flex;
-        flex-direction: column;
-        gap: var(--rs-disclosure-gap, #{rs-token(space-2)});
-        block-size: var(--rs-disclosure-panel-block-size);
-        overflow: clip;
-        padding-block-end: var(--rs-disclosure-panel-padding-block-end);
-        padding-inline: var(--rs-disclosure-padding-inline, #{rs-token(space-4)});
-        transition:
-          block-size var(--rs-disclosure-duration) ease,
-          padding-block-end var(--rs-disclosure-duration) ease,
-          content-visibility var(--rs-disclosure-duration) allow-discrete;
+      &__label {
+        min-width: 0;
       }
 
-      &__description {
-        color: var(--rs-disclosure-color, #{rs-token(color-fg)});
-        margin: 0;
+      &__indicator {
+        border-color: currentcolor;
+        border-style: solid;
+        border-width: 0 var(--rs-border-width-md, 2px) var(--rs-border-width-md, 2px) 0;
+        flex: none;
+        height: 8px;
+        transform: rotate(45deg);
+        transition: transform var(--rs-disclosure-duration) ease;
+        width: 8px;
+      }
+
+      &__panel {
+        font-size: var(--rs-disclosure-panel-font-size, var(--rs-disclosure-font-size));
+        opacity: 0;
+        padding-block: 0 var(--rs-disclosure-panel-padding-block, var(--rs-space-4, 16px));
+        padding-inline: var(--rs-disclosure-panel-padding-inline, var(--rs-space-4, 16px));
+        transform: translateY(-2px);
+        transition:
+          opacity var(--rs-disclosure-duration) ease-out,
+          transform var(--rs-disclosure-duration) ease-out;
+      }
+
+      &[open] {
+        .rs-disclosure__indicator {
+          transform: rotate(-135deg);
+        }
+
+        .rs-disclosure__panel {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @include container-query-up($rs-cq-sm) {
+        --rs-disclosure-font-size: var(--rs-font-size-lg, #{to-rem(18)});
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rs-disclosure__indicator,
+        .rs-disclosure__panel {
+          transition: none;
+        }
       }
     }
   }

@@ -1,24 +1,12 @@
 ---
 import Container from '@labcat2020/rocketship/components/Container'
-import Stack from '@labcat2020/rocketship/components/Stack'
-import Table from '@labcat2020/rocketship/components/Table'
-import Typography from '@labcat2020/rocketship/components/Typography'
-import DisclosureDefaultExample from './DisclosureDefaultExample.astro'
-import exampleSource from './DisclosureDefaultExample.astro?raw'
-
-const attributes = [
-  { name: 'class', type: 'string', default: '—', description: 'Added to the <details>.' },
-  {
-    name: 'open',
-    type: 'boolean',
-    default: 'false',
-    description: 'Native attribute. Starts the disclosure open; the browser toggles it.',
+    description: 'HTML attribute. Starts it open.',
   },
   {
     name: 'name',
     type: 'string',
     default: '—',
-    description: 'Native attribute. Disclosures that share a name keep one open at a time.',
+    description: 'HTML attribute. Disclosures that share a name keep one open at a time.',
   },
 ]
 
@@ -26,12 +14,12 @@ const slots = [
   {
     name: 'summary',
     description:
-      'The words that stay visible and open the panel. Rendered as the first-child <summary>. Text or inline markup, never a heading.',
+      'The text you click, which stays visible. Shown as the <summary>. Use text or inline elements, not a heading.',
   },
   {
     name: '(default)',
     description:
-      'The panel. Block elements, spaced by the panel’s gap. Body copy is <p class="rs-disclosure__description">.',
+      'The content that shows when it’s open. Use <p class="rs-disclosure__description"> for body text.',
   },
 ]
 
@@ -71,78 +59,84 @@ const hooks = [
         aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
     </Typography>
 
-    <Table>
-      <Fragment slot="caption">Props and attributes</Fragment>
-      <thead>
-        <tr>
-          <th class="rs-table__column-header" scope="col">Name</th>
-          <th class="rs-table__column-header" scope="col">Type</th>
-          <th class="rs-table__column-header" scope="col">Default</th>
-          <th class="rs-table__column-header" scope="col">Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          attributes.map((row) => (
-            <tr class="rs-table__body-row">
-              <th class="rs-table__row-header" scope="row">
-                <code>{row.name}</code>
-              </th>
-              <td class="rs-table__cell">
-                <code>{row.type}</code>
-              </td>
-              <td class="rs-table__cell">{row.default}</td>
-              <td class="rs-table__cell">{row.description}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </Table>
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
 
-    <Table>
-      <Fragment slot="caption">Slots</Fragment>
-      <thead>
-        <tr>
-          <th class="rs-table__column-header" scope="col">Name</th>
-          <th class="rs-table__column-header" scope="col">Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          slots.map((row) => (
-            <tr class="rs-table__body-row">
-              <th class="rs-table__row-header" scope="row">
-                <code>{row.name}</code>
-              </th>
-              <td class="rs-table__cell">{row.description}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </Table>
+    <Scroll tabindex="0" role="region" aria-labelledby="slots-caption"
+      ><Table
+        ><span slot="caption" id="slots-caption">Slots</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            slots.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
 
-    <Table>
-      <Fragment slot="caption">CSS hooks</Fragment>
-      <thead>
-        <tr>
-          <th class="rs-table__column-header" scope="col">Property</th>
-          <th class="rs-table__column-header" scope="col">Default</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          hooks.map((row) => (
-            <tr class="rs-table__body-row">
-              <th class="rs-table__row-header" scope="row">
-                <code>{row.name}</code>
-              </th>
-              <td class="rs-table__cell">
-                <code>{row.default}</code>
-              </td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </Table>
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
   </Stack>
 </Container>

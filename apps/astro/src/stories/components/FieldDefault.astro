@@ -1,33 +1,136 @@
 ---
 import Container from '@labcat2020/rocketship/components/Container'
-import Field from '@labcat2020/rocketship/components/Field'
-import Input from '@labcat2020/rocketship/components/Input'
-import Label from '@labcat2020/rocketship/components/Label'
-import Select from '@labcat2020/rocketship/components/Select'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
 import Stack from '@labcat2020/rocketship/components/Stack'
-import Textarea from '@labcat2020/rocketship/components/Textarea'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import FieldDefaultExample from './FieldDefaultExample.astro'
+import exampleSource from './FieldDefaultExample.astro?raw'
+
+const attributes = [
+  {
+    name: 'inline',
+    type: 'boolean',
+    default: 'false',
+    description:
+      'For the Checkbox and Radio components. Puts the control first, with its label, hint and error beside it.',
+  },
+  { name: 'class', type: 'string', default: '—', description: 'Added to the root element.' },
+]
+
+const classes = [
+  { name: 'rs-field__hint', description: 'Help text for the control.' },
+  { name: 'rs-field__error', description: 'An error message for the control.' },
+]
+
+const hooks = [
+  { name: '--rs-field-gap', default: '--rs-space-2' },
+  { name: '--rs-field-inline-gap', default: '--rs-space-2' },
+  { name: '--rs-field-hint-color', default: '--rs-color-muted' },
+  { name: '--rs-field-error-color', default: '--rs-color-danger-text' },
+  { name: '--rs-field-error-font-weight', default: '--rs-font-weight-semibold' },
+]
 ---
 
 <Container size="content" padded>
   <Stack gap="large">
-    <Field>
-      <Label for="field-username">Username</Label>
-      <Input id="field-username" aria-describedby="field-username-hint" />
-      <p class="rs-field__hint" id="field-username-hint">Your handle is public.</p>
-    </Field>
-    <Field>
-      <Label for="field-plan">Billing plan</Label>
-      <Select id="field-plan">
-        <option value="" disabled selected>Choose a plan</option>
-        <option>Starter</option>
-        <option>Pro</option>
-        <option>Enterprise</option>
-      </Select>
-    </Field>
-    <Field>
-      <Label for="field-notes">Notes</Label>
-      <Textarea id="field-notes" rows="3" aria-invalid="true" aria-describedby="field-notes-error" />
-      <p class="rs-field__error" id="field-notes-error">Add a note of at least ten characters.</p>
-    </Field>
+    <Typography as="article">
+      <h1>Field</h1>
+      <p>
+        A field holds one form control with its label, hint and error message, and spaces them out.
+        Link them up yourself: add <code>for</code> to the label, and <code>aria-describedby</code> to
+        the control, set to the id of the hint or error.
+      </p>
+    </Typography>
+
+    <FieldDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="classes-caption"
+      ><Table
+        ><span slot="caption" id="classes-caption">Element classes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Class</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
   </Stack>
 </Container>

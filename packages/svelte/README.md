@@ -23,6 +23,9 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Textarea`   | `@labcat2020/rocketship-svelte/components/Textarea`   | `Textarea.astro`   |
 | `Select`     | `@labcat2020/rocketship-svelte/components/Select`     | `Select.astro`     |
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
+| `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
+| `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
+| `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -60,19 +63,22 @@ Each component spreads unknown attributes onto its rendered element and composes
 
 | Component    | Props                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `class`             |
-| `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
-| `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
-| `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
-| `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                     |
-| `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
-| `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                     |
-| `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
-| `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
-| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
-| `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
-| `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
-| `Figure`     | `as` (`figure`, `div`), `variant` (`default`, `bordered`), `captionAlign` (`start`, `center`), `caption`, `captionSlot` snippet, `class`            |
+| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `flush`, `class`             |
+| `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                         |
+| `Card`       | `as` (`div`, `article`, `section`, `li`), `media` snippet, `meta` snippet, `children` snippet, `class`                                                |
+| `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                  |
+| `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                       |
+| `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                       |
+| `Stack`      | `as` (`div`, `ul`, `ol`), `gap` (`small`, `medium`, `large`, `xlarge`), `class`                                                                      |
+| `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                            |
+| `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                              |
+| `Popover`    | `children` snippet, `class`                                                                                                                          |
+| `Tooltip`    | `children` snippet, `class`                                                                                                                          |
+| `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                  |
+| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`           |
+| `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                                |
+| `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                  |
+| `Figure`     | `caption` snippet, `children` snippet, `class`                                                                                                       |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
 | `Field`      | `as` (`div`, `section`), `inline`, `id`, `label`, `hint`, `error`, `hintId`, `errorId`, `required`, `optional`, `disabled`, `class`                 |
 | `Checkbox`   | `checked` (`bind:checked`), `value`, `group` (`bind:group` array), `disabled`, `required`, `aria-invalid` (derives `rs-checkbox--invalid`), `class` |
@@ -81,12 +87,24 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `FileInput`  | `files` (`bind:files`), `aria-invalid` (derives `rs-file-input--invalid`), `class`                                                                  |
 | `RangeInput` | `value` (`bind:value`), `aria-invalid` (derives `rs-range-input--invalid`), `class`                                                                 |
 
+### `Container`
+
+`Container` stops content getting too wide, centres it, and adds space on each side. `size` sets the widest the content gets: `default` (1000px), `content` (600px, 800px from 992px), `wide` (1200px) or `full`. `padded` adds space above and below, and `flush` removes the space on each side while staying clear of the device safe areas. The classes are `rs-container--<size>`, `rs-container--padded` and `rs-container--flush`.
+
+The hooks are `--rs-container-gutter`, `--rs-container-padding-block`, `--rs-container-padding-block-start` and `--rs-container-padding-block-end`.
+
+```svelte
+<Container size="content" padded>…</Container>
+```
 ### `Typography` `html` prop
 
 `Typography` keeps the `html` prop: pass a string and it renders as raw markup inside the wrapper, taking precedence over the `children` snippet. It is the Svelte equivalent of the Astro component's `set:html`.
 
 **Sanitize before you pass it.** The prop renders trusted HTML verbatim and does not sanitize its input, so it is only safe for content you control or content already sanitized at the boundary. Never pass unsanitized user input, request data, or third-party HTML through it — run it through a sanitizer (for example DOMPurify) first, or render structured markup with the `children` snippet instead.
 
+### `Typography` styling
+
+The tag rules are scoped with `:where(.rs-typography)`, so they weigh no more than the tag itself. A component or class of your own inside the prose keeps its own styles. To override a tag rule, any class selector is enough.
 ### `Field`, `Input` and `Textarea`
 
 `Field` hands each control its wiring through the `children` snippet: `id`, `aria-describedby`, `aria-invalid`, `required` and `disabled`. Spread that object onto `Input` or `Textarea` so the label, hint and error text stay linked to the control.
@@ -127,6 +145,21 @@ Both controls also work standalone. `invalid` raises `aria-invalid` and applies 
 ```
 
 The sizes are fixed: `small` is 32px tall, `medium` is the height of a text input and `large` is 48px with bigger text. The defaults, `primary` and `medium`, emit no modifier class.
+
+### `Card`
+
+`Card` is a panel that is a `div` by default: use `as="li"` for a set of cards in `<Grid as="ul">`, and `as="article"` for a card that stands alone. The `media` snippet renders first, edge to edge, with no wrapper, so write `rs-card__media` on the element yourself. The `children` snippet holds `rs-card__title` and `rs-card__description`, and the `meta` snippet sits at the bottom. A clickable card has one link, `rs-card__link`, inside the title, and it covers the whole card.
+
+```svelte
+<Card>
+  {#snippet media()}
+    <img class="rs-card__media" src="/build.webp" alt="" width="1200" height="675" />
+  {/snippet}
+  <h2 class="rs-card__title"><a class="rs-card__link" href="/builds/482">Build 482</a></h2>
+  <p class="rs-card__description">Deployed to production.</p>
+  {#snippet meta()}<time datetime="2026-03-30">30 March 2026</time>{/snippet}
+</Card>
+```
 
 ### `Alert`
 
@@ -180,6 +213,60 @@ There is no Accordion component: Disclosures that share a `name` keep one open a
 
 **Breaking changes** from the earlier Svelte-first version: the `Accordion` component and its export are gone (share a `name` instead), as are the `as` prop, the `summary` string and `summarySlot` snippet (use the `summary` snippet), `bind:open` (`open` is a plain attribute; listen with `ontoggle`), and the `rs-disclosure__label`, `rs-disclosure__indicator`, `rs-disclosure__panel` and `rs-accordion` classes. The `DisclosureTag`, `AccordionMode`, `AccordionTag`, `AccordionItem` and `AccordionContext` types are removed; `DisclosureProps` is new.
 
+### `Grid`
+
+`Grid` lays out cards or other content in equal columns. It has one column, then two from 500px; `columns={3}` or `columns={4}` adds the third or fourth from 700px. It measures its container, not the screen, so place it inside a `Container`. Render it as `ul` or `ol` to get list semantics, and it adds `role="list"` so Safari/VoiceOver keep them despite `list-style: none`. Set `--rs-grid-gap` to change the space between items.
+
+```svelte
+<Grid as="ul" columns={3}>
+  <li>Production</li>
+  <li>Staging</li>
+  <li>Preview</li>
+</Grid>
+```
+
+### `Popover`
+
+`Popover` is a `<div popover="auto">` with the `.rs-popover` block and no role. It ships no JavaScript: a button with `popovertarget` set to its `id` opens and closes it, and the Escape key or a click outside closes it. Write the content yourself with `rs-popover__title` and `rs-popover__description`. Pass `popover="manual"` so only its button closes it. In browsers with CSS anchor positioning the panel sits under its button; elsewhere it shows in the middle of the screen.
+
+```svelte
+<Button popovertarget="build-482">Build 482</Button>
+<Popover id="build-482">
+  <h2 class="rs-popover__title">Build 482 passed</h2>
+  <p class="rs-popover__description">Finished in 3 minutes on main.</p>
+</Popover>
+```
+
+### `Tooltip`
+
+`Tooltip` is a `<span class="rs-tooltip">` around the element you want to describe and its text. You write both: give the text the `rs-tooltip__content` class, `role="tooltip"` and an `id`, and set `aria-describedby` on the element to that `id`. If the tooltip is that element’s only name, use `aria-labelledby` instead.
+
+```svelte
+<Tooltip>
+  <Button aria-describedby="tooltip-deploy">Deploy</Button>
+  <span class="rs-tooltip__content" role="tooltip" id="tooltip-deploy">
+    Builds the main branch and publishes it to production.
+  </span>
+</Tooltip>
+```
+
+CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it on the Escape key, so the component listens on `document`, with one set of listeners however many tooltips are on the page. Escape adds `rs-tooltip--dismissed`, and the tooltip opens again once the pointer and focus have both left it. Without JavaScript only Escape is lost.
+
+### `Dialog`
+
+`Dialog` is the browser's own `<dialog>` with the `.rs-dialog` block. It ships no JavaScript: a button with `command="show-modal"` and `commandfor` set to its `id` opens it as a modal, and the Escape key closes it. Put the closing buttons in a `<form method="dialog">`. Write the content yourself with `rs-dialog__title`, `rs-dialog__description`, `rs-dialog__actions` and `rs-dialog__close`. Set `role="alertdialog"` for a confirmation that interrupts.
+
+```svelte
+<Button command="show-modal" commandfor="delete-project">Delete project</Button>
+<Dialog id="delete-project" role="alertdialog" aria-labelledby="delete-project-title">
+  <h2 class="rs-dialog__title" id="delete-project-title">Delete Apollo?</h2>
+  <form class="rs-dialog__actions" method="dialog">
+    <Button type="submit" variant="secondary" value="cancel">Cancel</Button>
+    <Button type="submit" value="delete">Delete project</Button>
+  </form>
+</Dialog>
+```
+
 ### `Select`
 
 `Select` is one native `<select>` with the `.rs-select` block, so `class`, `id` and every `aria-*` attribute land on the control itself. It takes its options through the `children` snippet, plain `<option>` and `<optgroup>` included. There is no custom listbox, so keyboard, screen-reader and mobile behaviour are the platform's.
@@ -213,6 +300,18 @@ The error state comes only from `aria-invalid`. Spread a `Field`'s `control` obj
 
 `value` is `bind:value`-able: a string for a single select, an array of strings when `multiple` is set. The component renders no option of its own, so a placeholder is an `<option value="" disabled>` you write yourself.
 
+### `Figure`
+
+`Figure` is a `<figure>` carrying the `.rs-figure` block, so `class`, `id` and every `aria-*` attribute land on it. Put `rs-figure__media` on the image (or `<video>`, `<svg>`, or a `<picture>`'s `<img>`); without it the media is unstyled. The `caption` snippet renders a `<figcaption class="rs-figure__caption">` after the media. The figure is as wide as its media, so the caption wraps to fit, and media stops at 80% of the viewport height (`--rs-figure-media-max-block-size`).
+
+```svelte
+<Figure>
+  <img class="rs-figure__media" src="/pad.webp" width="1200" height="795" alt="A rocket on its launch pad at sunset." />
+  {#snippet caption()}
+    On the pad, March 2026. <cite>NASA</cite>
+  {/snippet}
+</Figure>
+```
 ### `Fieldset`
 
 `Fieldset` groups controls under one name without drawing a box: the block resets the native chrome and its `gap` owns the spacing, so a group reads like the Fields around it. Put it in a `Card` when a panel is wanted. The `legend` snippet renders as the fieldset's first child, which is the only position the browser accepts; with no snippet the group renders no legend and can be named by an external heading through `aria-labelledby`.

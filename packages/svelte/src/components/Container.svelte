@@ -9,14 +9,7 @@
     as?: ContainerTag
     size?: ContainerSize
     padded?: boolean
-    class?: string
-    children?: Snippet
-  } & HTMLAttributes<HTMLElement>
-
-  let {
-    as = 'div',
-    size = 'default',
-    padded = false,
+    flush = false,
     class: className = '',
     children,
     ...attrs
@@ -25,10 +18,9 @@
   const classes = $derived(
     [
       'rs-container',
-      size === 'full' ? 'rs-container--full-width' : undefined,
-      size === 'wide' ? 'rs-container--wide' : undefined,
-      size === 'content' ? 'rs-container--content' : undefined,
+      size !== 'default' ? `rs-container--${size}` : undefined,
       padded ? 'rs-container--padded' : undefined,
+      flush ? 'rs-container--flush' : undefined,
       className,
     ]
       .filter(Boolean)
@@ -45,50 +37,51 @@
 
   :global {
     .rs-container {
-      container-type: inline-size;
-      container-name: rs-component;
-      --rs-container-width: var(--rs-container-width-default, 1000px);
-      --rs-container-gutter-left: max(env(safe-area-inset-left), var(--rs-container-gutter, 16px));
-      --rs-container-gutter-right: max(env(safe-area-inset-right), var(--rs-container-gutter, 16px));
+      --rs-container-width: #{rs-token(container-width-default)};
+      --rs-container-inset-inline: #{rs-token(container-gutter)};
+      --rs-container-gutter-left: max(env(safe-area-inset-left), var(--rs-container-inset-inline));
+      --rs-container-gutter-right: max(env(safe-area-inset-right), var(--rs-container-inset-inline));
       --rs-container-gutters: calc(
         var(--rs-container-gutter-left) + var(--rs-container-gutter-right)
       );
+      --rs-container-inset-block: 0px;
       --rs-container-gutter-top: max(
         env(safe-area-inset-top),
-        var(--rs-container-padding-block-start, 0px)
+        var(--rs-container-padding-block-start, var(--rs-container-inset-block))
       );
       --rs-container-gutter-bottom: max(
         env(safe-area-inset-bottom),
-        var(--rs-container-padding-block-end, 0px)
+        var(--rs-container-padding-block-end, var(--rs-container-inset-block))
       );
+      container-type: inline-size;
       margin-inline: auto;
-      max-width: calc(var(--rs-container-width) + var(--rs-container-gutters));
+      max-inline-size: calc(var(--rs-container-width) + var(--rs-container-gutters));
       padding-block: var(--rs-container-gutter-top) var(--rs-container-gutter-bottom);
       padding-inline: var(--rs-container-gutter-left) var(--rs-container-gutter-right);
-      width: 100%;
+      inline-size: 100%;
 
       &--content {
-        --rs-container-width: var(--rs-container-width-content-sm, 600px);
+        --rs-container-width: #{rs-token(container-width-content-sm)};
 
         @include media-breakpoint-up(lg) {
-          --rs-container-width: var(--rs-container-width-content-lg, 800px);
+          --rs-container-width: #{rs-token(container-width-content-lg)};
         }
       }
 
       &--wide {
-        --rs-container-width: var(--rs-container-width-wide, 1200px);
+        --rs-container-width: #{rs-token(container-width-wide)};
       }
 
-      &--full-width {
+      &--full {
         --rs-container-width: 100%;
       }
 
       &--padded {
-        padding-block: var(--rs-container-padding-block, 20px);
+        --rs-container-inset-block: #{rs-token(container-padding-block)};
       }
 
-      &--no-gutters {
-        padding-inline: 0;
+      &--flush {
+        --rs-container-inset-inline: 0px;
       }
     }
   }

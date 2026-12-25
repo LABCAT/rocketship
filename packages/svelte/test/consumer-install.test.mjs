@@ -1,16 +1,16 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compile, preprocess } from 'svelte/compiler'
-import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
+import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import { render } from 'svelte/server'
-import { preprocessCSS, resolveConfig } from 'vite'
+import { build, preprocessCSS, resolveConfig } from 'vite'
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 const repoRoot = dirname(dirname(packageRoot))
@@ -150,6 +150,14 @@ before(() => {
     packPackage(join(repoRoot, 'packages', 'svelte'), packs),
     join(installedScope, 'rocketship-svelte'),
   )
+
+  // A bundler resolves the Svelte runtime and Sass from the consumer, so both must be there.
+  for (const dependency of ['svelte', 'sass']) {
+    symlinkSync(
+      join(packageRoot, 'node_modules', dependency),
+      join(consumerRoot, 'node_modules', dependency),
+    )
+  }
 })
 
 after(() => {
@@ -183,6 +191,35 @@ test('a clean consumer install resolves every published component subpath from t
       `${specifier} must resolve to the published component source`,
     )
     assert.ok(existsSync(resolved), `${specifier} must point at a file that exists in the tarball`)
+  }
+})
+
+test('a consumer bundles every component from the package root', async () => {
+  const entry = join(consumerRoot, 'root-import.js')
+  const names = componentSubpaths.join(', ')
+  writeFileSync(
+    entry,
+    `import { ${names} } from '@labcat2020/rocketship-svelte'\nconsole.log(${names})\n`,
+  )
+
+  // Rejects if the root entry points at a missing file, or a subpath component has no root export.
+  await build({
+    configFile: false,
+    root: consumerRoot,
+    logLevel: 'silent',
+    plugins: [svelte({ configFile: false, preprocess: vitePreprocess() })],
+    build: { write: false, rollupOptions: { input: entry } },
+  })
+})
+
+test('the published root exports the types of every component', () => {
+  const index = readFileSync(join(installedScope, 'rocketship-svelte', 'src', 'index.ts'), 'utf8')
+
+  for (const name of componentSubpaths) {
+    assert.ok(
+      index.includes(`export type * from './components/${name}.svelte'`),
+      `the package root must export the types of ${name}`,
+    )
   }
 })
 

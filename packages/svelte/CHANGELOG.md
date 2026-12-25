@@ -296,6 +296,8 @@ Field and Figure are no longer size containers. Your own `@container` rules insi
 
 ### Changes and fixes
 
+- Importing from the package root now works. It did not build in 0.3.x.
+- Every component and its types can be imported from the package root, including Alert, Button, Card, Container, Grid and Typography.
 - Container no longer grows wider than its parent when your app does not reset `box-sizing`.
 - A padded Container now keeps clear of the screen's safe areas, and `--rs-container-padding-block-start` and `-end` work on it.
 - A Grid with `as="ul"` or `as="ol"` now has `role="list"`, so Safari still reads it as a list.

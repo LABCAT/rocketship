@@ -33,13 +33,14 @@ Reasons: `_planning/component-review-decisions.md` (decisions 6, 7, 55).
 
 - Modes follow `color-scheme`. `:root` sets `color-scheme: light dark`, so the OS preference applies.
 - Colour pairs compile to `light-dark()`. Shadow pairs compile to layered shadows whose inactive layer is transparent, so each mode keeps its exact shape.
-- A theme picker forces a mode by setting `color-scheme` on `:root` or any subtree.
+- A theme picker forces a mode with a `color-scheme` stylesheet rule on `:root`. A rule on a subtree or an inline style is not reliable: Lightning CSS (Vite's CSS minifier) can lower `light-dark()` to `--lightningcss-*` variables, and the tokens on `:root` then resolve to one value for the whole page.
 - Variable names are the same in both modes; only values change.
 
 ## Standalone components
 
 - Components work without Rocketship's styles: every `rs-token()` carries its light and dark default as a fallback.
-- A standalone consumer only needs `:root { color-scheme: light dark; }` for dark mode.
+- A standalone consumer needs `:root { color-scheme: light dark; }` for dark mode. The page's own background, text colour and font are theirs.
+- A component that combines a size with padding or a border sets its own `box-sizing: border-box`, so it does not depend on the theme's reset.
 
 ## Themes
 

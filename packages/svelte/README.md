@@ -25,6 +25,7 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Disclosure` | `@labcat2020/rocketship-svelte/components/Disclosure` | `Disclosure.astro` |
 | `Accordion`  | `@labcat2020/rocketship-svelte/components/Accordion`  | — (Svelte-first)   |
 | `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
+| `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
 | `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
@@ -63,9 +64,9 @@ Each component spreads unknown attributes onto its rendered element and composes
 
 | Component    | Props                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `class`             |
+| `Container`  | `as` (`div`, `section`, `main`, `article`, `header`, `footer`, `nav`), `size` (`default`, `content`, `wide`, `full`), `padded`, `flush`, `class`    |
 | `Grid`       | `as` (`div`, `ul`, `ol`), `columns` (`2`, `3`, `4`), `class`                                                                                        |
-| `Card`       | `as` (`article`, `section`, `div`, `li`), `media` snippet, `meta` snippet, `class`                                                                  |
+| `Card`       | `as` (`div`, `article`, `section`, `li`), `media` snippet, `meta` snippet, `children` snippet, `class`                                              |
 | `Typography` | `as` (`div`, `section`, `article`), `html`, `class`                                                                                                 |
 | `Button`     | `href`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size` (`small`, `medium`, `large`), `disabled`, `type`, `class`                     |
 | `Alert`      | `variant` (`info`, `success`, `warning`, `error`), `role` (`alert`, `status`, `note`), `class`                                                      |
@@ -73,11 +74,12 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Table`      | `striped`, `caption` snippet, `children` snippet, `class`                                                                                           |
 | `Scroll`     | `vertical`, `children` snippet, `class`                                                                                                             |
 | `Popover`    | `children` snippet, `class`                                                                                                                         |
+| `Tooltip`    | `children` snippet, `class`                                                                                                                         |
 | `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
-| `Figure`     | `as` (`figure`, `div`), `variant` (`default`, `bordered`), `captionAlign` (`start`, `center`), `caption`, `captionSlot` snippet, `class`            |
+| `Figure`     | `caption` snippet, `children` snippet, `class`                                                                                                      |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
 | `Field`      | `inline`, `children` snippet, `class`                                                                                                               |
 | `Label`      | `for`, `required`, `children` snippet, `class`                                                                                                      |
@@ -86,6 +88,16 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `RadioGroup` | `group` (`bind:group`), `name`, `legend` snippet, `children` snippet, `aria-invalid` (marks every radio), `class`                                   |
 | `FileInput`  | `files` (`bind:files`), `aria-invalid` (derives `rs-file-input--invalid`), `class`                                                                  |
 | `RangeInput` | `value` (`bind:value`), `aria-invalid` (derives `rs-range-input--invalid`), `class`                                                                 |
+
+### `Container`
+
+`Container` stops content getting too wide, centres it, and adds space on each side. `size` sets the widest the content gets: `default` (1000px), `content` (600px, 800px from 992px), `wide` (1200px) or `full`. `padded` adds space above and below, and `flush` removes the space on each side while staying clear of the device safe areas. The classes are `rs-container--<size>`, `rs-container--padded` and `rs-container--flush`.
+
+The hooks are `--rs-container-gutter`, `--rs-container-padding-block`, `--rs-container-padding-block-start` and `--rs-container-padding-block-end`.
+
+```svelte
+<Container size="content" padded>…</Container>
+```
 
 ### `Typography` `html` prop
 
@@ -139,6 +151,21 @@ CSS hooks: `--rs-label-color`, `--rs-label-font-weight`, `--rs-label-required-co
 
 The sizes are fixed: `small` is 32px tall, `medium` is the height of a text input and `large` is 48px with bigger text. The defaults, `primary` and `medium`, emit no modifier class.
 
+### `Card`
+
+`Card` is a panel that is a `div` by default: use `as="li"` for a set of cards in `<Grid as="ul">`, and `as="article"` for a card that stands alone. The `media` snippet renders first, edge to edge, with no wrapper, so write `rs-card__media` on the element yourself. The `children` snippet holds `rs-card__title` and `rs-card__description`, and the `meta` snippet sits at the bottom. A clickable card has one link, `rs-card__link`, inside the title, and it covers the whole card.
+
+```svelte
+<Card>
+  {#snippet media()}
+    <img class="rs-card__media" src="/build.webp" alt="" width="1200" height="675" />
+  {/snippet}
+  <h2 class="rs-card__title"><a class="rs-card__link" href="/builds/482">Build 482</a></h2>
+  <p class="rs-card__description">Deployed to production.</p>
+  {#snippet meta()}<time datetime="2026-03-30">30 March 2026</time>{/snippet}
+</Card>
+```
+
 ### `Alert`
 
 `Alert` is a fixed `div` styling the message, never the markup inside it. It takes no title prop, title snippet or content wrapper: write the elements yourself and apply `rs-alert__title` and `rs-alert__description`, choosing the heading level the page outline needs.
@@ -189,6 +216,21 @@ The sizes are fixed: `small` is 32px tall, `medium` is the height of a text inpu
 </Popover>
 ```
 
+### `Tooltip`
+
+`Tooltip` is a `<span class="rs-tooltip">` around the element you want to describe and its text. You write both: give the text the `rs-tooltip__content` class, `role="tooltip"` and an `id`, and set `aria-describedby` on the element to that `id`. If the tooltip is that element’s only name, use `aria-labelledby` instead.
+
+```svelte
+<Tooltip>
+  <Button aria-describedby="tooltip-deploy">Deploy</Button>
+  <span class="rs-tooltip__content" role="tooltip" id="tooltip-deploy">
+    Builds the main branch and publishes it to production.
+  </span>
+</Tooltip>
+```
+
+CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it on the Escape key, so the component listens on `document`, with one set of listeners however many tooltips are on the page. Escape adds `rs-tooltip--dismissed`, and the tooltip opens again once the pointer and focus have both left it. Without JavaScript only Escape is lost.
+
 ### `Dialog`
 
 `Dialog` is the browser's own `<dialog>` with the `.rs-dialog` block. It ships no JavaScript: a button with `command="show-modal"` and `commandfor` set to its `id` opens it as a modal, and the Escape key closes it. Put the closing buttons in a `<form method="dialog">`. Write the content yourself with `rs-dialog__title`, `rs-dialog__description`, `rs-dialog__actions` and `rs-dialog__close`. Set `role="alertdialog"` for a confirmation that interrupts.
@@ -237,6 +279,19 @@ The chevron is painted with two `linear-gradient` background layers coloured by 
 The error state comes only from `aria-invalid`. Set `aria-invalid="true"` on the control and it paints `rs-select--invalid`. There is no `invalid` prop and no `:invalid` styling, because a required select with an empty placeholder matches `:invalid` on load.
 
 `value` is `bind:value`-able: a string for a single select, an array of strings when `multiple` is set. The component renders no option of its own, so a placeholder is an `<option value="" disabled>` you write yourself.
+
+### `Figure`
+
+`Figure` is a `<figure>` carrying the `.rs-figure` block, so `class`, `id` and every `aria-*` attribute land on it. Put `rs-figure__media` on the image (or `<video>`, `<svg>`, or a `<picture>`'s `<img>`); without it the media is unstyled. The `caption` snippet renders a `<figcaption class="rs-figure__caption">` after the media. The figure is as wide as its media, so the caption wraps to fit, and media stops at 80% of the viewport height (`--rs-figure-media-max-block-size`).
+
+```svelte
+<Figure>
+  <img class="rs-figure__media" src="/pad.webp" width="1200" height="795" alt="A rocket on its launch pad at sunset." />
+  {#snippet caption()}
+    On the pad, March 2026. <cite>NASA</cite>
+  {/snippet}
+</Figure>
+```
 
 ### `Fieldset`
 

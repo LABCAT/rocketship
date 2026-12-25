@@ -21,15 +21,15 @@ const attributes = [
 const slots = [
   {
     name: 'media',
-    description: 'Rendered first, edge to edge. Put rs-card__media on the image.',
+    description: 'Shown first, edge to edge. Put rs-card__media on the image.',
   },
   {
     name: '(default)',
-    description: 'The title, description and anything else, spaced by one gap.',
+    description: 'The title, description and anything else, with even space between them.',
   },
   {
     name: 'meta',
-    description: 'Rendered last and pinned to the bottom, so a row of cards lines up.',
+    description: 'Shown last, at the bottom, so a row of cards lines up.',
   },
 ]
 
@@ -62,13 +62,14 @@ const hooks = [
     <Typography as="article">
       <h1>Card</h1>
       <p>
-        A card is a short summary on a raised surface: an optional image at the top, a title and
-        description, and details pinned to the bottom. Give it one link, on its title, and the whole
-        card becomes clickable while screen readers hear a single link.
+        A card shows a short summary of something, like an article or a product, on a raised panel.
+        It can have an image at the top, a title and description, and extra details along the
+        bottom. Put a link on the title and the whole card becomes clickable, but screen readers
+        still hear it as one link.
       </p>
       <p>
-        Keep to one link per card. Its click area covers the card, so a second link or button would
-        sit underneath it, and text in a linked card cannot be selected.
+        Only add one link per card. The link covers the whole card, so a second link or button
+        inside it can’t be clicked, and people can’t select the card’s text.
       </p>
     </Typography>
 

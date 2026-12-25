@@ -56,6 +56,7 @@ export default {
             ['Default', 'Accordion'],
             'Dialog',
             'Popover',
+            'Tooltip',
           ],
         ],
       },

@@ -79,6 +79,7 @@ const compileToCache = async (name, source) => {
 }
 
 const storyFixtures = [
+  { label: 'CardDefault', file: 'CardDefault.svelte' },
   { label: 'DisclosureDefault', file: 'DisclosureDefault.svelte' },
   { label: 'DisclosureSnippets', file: 'DisclosureSnippets.svelte' },
   { label: 'AccordionMultiple', file: 'AccordionMultiple.svelte' },
@@ -88,9 +89,8 @@ const storyFixtures = [
   { label: 'LabelDefault', file: 'LabelDefault.svelte' },
   { label: 'LabelRequiredOptional', file: 'LabelRequiredOptional.svelte' },
   { label: 'FigureDefault', file: 'FigureDefault.svelte' },
-  { label: 'FigureBordered', file: 'FigureBordered.svelte' },
-  { label: 'FigureCaption', file: 'FigureCaption.svelte' },
-  { label: 'FigureCaptionAlign', file: 'FigureCaptionAlign.svelte' },
+  { label: 'FigureDefaultExample', file: 'FigureDefaultExample.svelte' },
+  { label: 'FigurePortrait', file: 'FigurePortrait.svelte' },
   { label: 'InputDefault', file: 'InputDefault.svelte' },
   { label: 'InputSizes', file: 'InputSizes.svelte' },
   { label: 'InputStates', file: 'InputStates.svelte' },
@@ -107,6 +107,8 @@ const storyFixtures = [
   { label: 'AlertVariants', file: 'AlertVariants.svelte' },
   { label: 'StackDefault', file: 'StackDefault.svelte' },
   { label: 'StackGaps', file: 'StackGaps.svelte' },
+  { label: 'ContainerDefault', file: 'ContainerDefault.svelte' },
+  { label: 'ContainerSizes', file: 'ContainerSizes.svelte' },
   { label: 'ButtonDefault', file: 'ButtonDefault.svelte' },
   { label: 'ButtonDefaultExample', file: 'ButtonDefaultExample.svelte' },
   { label: 'ButtonSizes', file: 'ButtonSizes.svelte' },
@@ -115,6 +117,8 @@ const storyFixtures = [
   { label: 'ScrollDefault', file: 'ScrollDefault.svelte' },
   { label: 'ScrollVertical', file: 'ScrollVertical.svelte' },
   { label: 'PopoverDefault', file: 'PopoverDefault.svelte' },
+  { label: 'TooltipDefault', file: 'TooltipDefault.svelte' },
+  { label: 'TooltipDefaultExample', file: 'TooltipDefaultExample.svelte' },
   { label: 'GridDefault', file: 'GridDefault.svelte' },
   { label: 'GridThree', file: 'GridThree.svelte' },
   { label: 'GridFour', file: 'GridFour.svelte' },
@@ -147,6 +151,12 @@ test('the axe harness reports real violations', async () => {
 })
 
 test('the story examples render without axe violations', async () => {
+  // The Card docs page renders its example, so the example is linked like a component.
+  await compileToCache(
+    'CardDefaultExample',
+    readFileSync(join(storiesDir, 'CardDefaultExample.svelte'), 'utf8'),
+  )
+
   // Components must be on disk before the stories that import them are linked.
   for (const name of [
     'Accordion',
@@ -165,6 +175,7 @@ test('the story examples render without axe violations', async () => {
     'Input',
     'Label',
     'Popover',
+    'Tooltip',
     'Radio',
     'RadioGroup',
     'RangeInput',
@@ -183,7 +194,9 @@ test('the story examples render without axe violations', async () => {
     'ScrollDefaultExample',
     'TableDefaultExample',
     'PopoverDefaultExample',
+    'TooltipDefaultExample',
     'GridDefaultExample',
+    'FigureDefaultExample',
     'DialogDefaultExample',
     'TypographyDefaultExample',
     'FieldDefaultExample',

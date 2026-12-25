@@ -31,9 +31,7 @@ export default {
   // Pre-review components. Remove each one when it is reviewed (Astro) or ported again (Svelte).
   ignoreFiles: [
     'packages/base/src/components/Typography.astro',
-    'packages/svelte/src/components/Card.svelte',
     'packages/svelte/src/components/Disclosure.svelte',
-    'packages/svelte/src/components/Figure.svelte',
     'packages/svelte/src/components/Input.svelte',
     'packages/svelte/src/components/Textarea.svelte',
     'packages/svelte/src/components/Typography.svelte',

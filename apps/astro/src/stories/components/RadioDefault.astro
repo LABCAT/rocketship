@@ -1,0 +1,111 @@
+---
+import Container from '@labcat2020/rocketship/components/Container'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
+import Stack from '@labcat2020/rocketship/components/Stack'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import RadioDefaultExample from './RadioDefaultExample.astro'
+import exampleSource from './RadioDefaultExample.astro?raw'
+
+const attributes = [
+  {
+    name: 'name',
+    type: 'string',
+    default: '—',
+    description: 'HTML attribute. Radios with the same name form one group.',
+  },
+  {
+    name: 'aria-invalid',
+    type: "boolean | 'true'",
+    default: 'false',
+    description: 'HTML attribute. Shows a red border. Set it on every radio in the group.',
+  },
+  { name: 'class', type: 'string', default: '—', description: 'Added to the <input>.' },
+]
+
+const hooks = [
+  { name: '--rs-radio-size', default: '24px' },
+  { name: '--rs-radio-border-width', default: '--rs-border-width-sm' },
+  { name: '--rs-radio-border-radius', default: '--rs-radius-pill' },
+]
+---
+
+<Container size="content" padded>
+  <Stack gap="large">
+    <Typography as="article">
+      <h1>Radio</h1>
+      <p>
+        Radios let people pick one option from a group. Put the group in a Fieldset, with the
+        question as its title. Put each radio before its label, in a Field with the <code
+          >inline</code
+        > attribute.
+      </p>
+    </Typography>
+
+    <RadioDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+  </Stack>
+</Container>

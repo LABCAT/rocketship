@@ -21,12 +21,12 @@ const installedScope = join(consumerRoot, 'node_modules', '@labcat2020')
 const renderCache = join(packageRoot, 'node_modules', '.cache', 'rocketship-consumer-tests')
 
 const componentSubpaths = [
-  'Accordion',
   'Alert',
   'Button',
   'Card',
   'Checkbox',
   'Container',
+  'Dialog',
   'Disclosure',
   'Field',
   'Fieldset',
@@ -35,6 +35,7 @@ const componentSubpaths = [
   'Grid',
   'Input',
   'Label',
+  'Menu',
   'Popover',
   'Radio',
   'RadioGroup',
@@ -44,6 +45,7 @@ const componentSubpaths = [
   'Stack',
   'Table',
   'Textarea',
+  'Tooltip',
   'Typography',
 ]
 
@@ -190,9 +192,15 @@ test('each published component compiles and server-renders its BEM block class',
     Card: 'rs-card',
     Checkbox: 'rs-checkbox',
     Container: 'rs-container',
+    Dialog: 'rs-dialog',
+    Disclosure: 'rs-disclosure',
+    Field: 'rs-field',
     Fieldset: 'rs-fieldset',
     FileInput: 'rs-file-input',
+    Figure: 'rs-figure',
     Grid: 'rs-grid',
+    Label: 'rs-label',
+    Menu: 'rs-menu',
     Popover: 'rs-popover',
     Radio: 'rs-radio',
     RadioGroup: 'rs-fieldset',
@@ -201,6 +209,7 @@ test('each published component compiles and server-renders its BEM block class',
     Select: 'rs-select',
     Stack: 'rs-stack',
     Table: 'rs-table',
+    Tooltip: 'rs-tooltip',
     Typography: 'rs-typography',
   }
 

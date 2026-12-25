@@ -1,18 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/html'
-import AlertVariants from './components/AlertVariants.astro'
+import AlertDefault from './components/AlertDefault.astro'
 import '@labcat2020/rocketship/components/Alert'
 import '@labcat2020/rocketship/components/Container'
+import '@labcat2020/rocketship/components/Scroll'
 import '@labcat2020/rocketship/components/Stack'
+import '@labcat2020/rocketship/components/Table'
+import '@labcat2020/rocketship/components/Typography'
 
-const meta: Meta<typeof AlertVariants> = {
+const meta: Meta<typeof AlertDefault> = {
   title: 'Components/Alert',
-  component: AlertVariants,
+  component: AlertDefault,
   parameters: {
     a11y: { disable: false },
   },
 }
 
 export default meta
-type Story = StoryObj<typeof AlertVariants>
+type Story = StoryObj<typeof AlertDefault>
 
-export const Variants: Story = {}
+export const Default: Story = {}

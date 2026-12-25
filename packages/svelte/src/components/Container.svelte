@@ -62,6 +62,7 @@
         env(safe-area-inset-bottom),
         var(--rs-container-padding-block-end, var(--rs-container-inset-block))
       );
+      box-sizing: border-box;
       container-type: inline-size;
       margin-inline: auto;
       max-inline-size: calc(var(--rs-container-width) + var(--rs-container-gutters));

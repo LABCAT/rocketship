@@ -22,7 +22,7 @@ const renderCache = join(packageRoot, 'node_modules', '.cache', 'rocketship-svel
 /**
  * Compiles component source to a server-renderable ES module and imports it, mirroring
  * how the Svelte compiler consumes the component source at build time. Sibling
- * component imports are compiled too, so composed components (Field renders Label)
+ * component imports are compiled too, so composed components (RadioGroup renders Fieldset)
  * resolve instead of failing on the raw `.svelte` specifier.
  */
 const runCache = join(renderCache, randomUUID())
@@ -275,8 +275,8 @@ const activateSummary = (window, details, flushSync, key = 'Enter') => {
 }
 
 /**
- * Mounts a fixture that composes the form controls with Field and Label, so the wiring Field
- * hands to a control can be exercised against the real components rather than a stub. The
+ * Mounts a fixture that composes the form controls with Field and Label, so the composition a
+ * consumer writes is exercised against the real components rather than stubs. The
  * controls are compiled to stable siblings first, because the fixture links them at import time.
  */
 const mountControlFixture = async (markup, script = '') => {
@@ -354,11 +354,7 @@ const chooseOption = (window, element, next) => {
   element.dispatchEvent(new window.Event('change', { bubbles: true }))
 }
 
-const containerModifiers = [
-  'rs-container--full-width',
-  'rs-container--wide',
-  'rs-container--content',
-]
+const containerModifiers = ['rs-container--full', 'rs-container--wide', 'rs-container--content']
 
 test('packages/svelte exports the Alert, Button, Card, Container, Grid, Stack and Typography subpaths like the Astro package', () => {
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
@@ -413,13 +409,20 @@ test('packages/svelte exports Table from the barrel and as a subpath, like the A
   )
 })
 
+test('the barrel exports Container and its prop union types', () => {
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.match(barrel, /export \{ default as Container \} from '\.\/components\/Container\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Container\.svelte'/)
+})
+
 test('Container renders .rs-container and only the modifier for each size', async () => {
   const Container = await loadComponent('Container')
 
   const cases = [
     { label: 'default (no prop)', props: {}, expected: [] },
     { label: 'default', props: { size: 'default' }, expected: [] },
-    { label: 'full', props: { size: 'full' }, expected: ['rs-container--full-width'] },
+    { label: 'full', props: { size: 'full' }, expected: ['rs-container--full'] },
     { label: 'wide', props: { size: 'wide' }, expected: ['rs-container--wide'] },
     { label: 'content', props: { size: 'content' }, expected: ['rs-container--content'] },
   ]
@@ -453,6 +456,19 @@ test('Container padded is independent of size and never implies a width modifier
 
   const unpaddedClasses = classList(renderMarkup(Container, { size: 'content' }))
   assert.ok(!unpaddedClasses.includes('rs-container--padded'))
+})
+
+test('Container flush adds only its own modifier, alongside padded and size', async () => {
+  const Container = await loadComponent('Container')
+
+  assert.deepEqual(classList(renderMarkup(Container, { flush: true })), [
+    'rs-container',
+    'rs-container--flush',
+  ])
+  assert.deepEqual(
+    classList(renderMarkup(Container, { size: 'full', padded: true, flush: true })),
+    ['rs-container', 'rs-container--full', 'rs-container--padded', 'rs-container--flush'],
+  )
 })
 
 test('Container as renders the requested tag while keeping the block class', async () => {
@@ -555,9 +571,9 @@ test('Container styles compile through the shared barrel and keep every Astro se
     '.rs-container',
     '.rs-container--content',
     '.rs-container--wide',
-    '.rs-container--full-width',
+    '.rs-container--full',
     '.rs-container--padded',
-    '.rs-container--no-gutters',
+    '.rs-container--flush',
   ]) {
     assert.ok(css.includes(selector), `compiled Container CSS must contain ${selector}`)
   }
@@ -566,6 +582,27 @@ test('Container styles compile through the shared barrel and keep every Astro se
     css,
     /@media\s*\(min-width:\s*992px\)/,
     'the content modifier keeps the lg breakpoint from media-breakpoint-up',
+  )
+  assert.doesNotMatch(css, /container-name/, 'Container is an unnamed container')
+  assert.match(
+    css,
+    /--rs-container-width:\s*var\(--rs-container-width-default,\s*1000px\)/,
+    'the default width is read through its token',
+  )
+  assert.match(
+    css,
+    /\.rs-container--padded\s*\{\s*--rs-container-inset-block:/,
+    'padded reassigns the block inset, so the safe area and one-side overrides still apply',
+  )
+  assert.match(
+    css,
+    /\.rs-container--flush\s*\{\s*--rs-container-inset-inline:\s*0px;?\s*\}/,
+    'flush reassigns the inline inset, so the side safe areas still apply',
+  )
+  assert.match(
+    css,
+    /\bborder-box\b/,
+    'Container opts into border-box so padding does not overflow its parent',
   )
 })
 
@@ -660,10 +697,7 @@ test('Button keeps a consumer role, tabindex and aria-disabled on a link unless 
   assert.match(enabled, /tabindex="-1"/)
   assert.match(enabled, /aria-disabled="false"/)
 
-  const disabled = openingTag(
-    renderMarkup(Button, { ...props, tabindex: 0, disabled: true }),
-    'a',
-  )
+  const disabled = openingTag(renderMarkup(Button, { ...props, tabindex: 0, disabled: true }), 'a')
   assert.match(disabled, /role="link"/, 'the disabled state wins over a consumer role')
   assert.match(disabled, /tabindex="-1"/, 'the disabled state wins over a consumer tabindex')
   assert.match(disabled, /aria-disabled="true"/)
@@ -704,36 +738,43 @@ test('packages/svelte exports Button and its types from the barrel', () => {
   assert.match(barrel, /export type \* from '\.\/components\/Button\.svelte'/)
 })
 
-test('Card renders the block plus body/content wrappers and no media band by default', async () => {
+test('Card is a div by default with one body wrapper and no empty media or meta', async () => {
   const Card = await loadComponent('Card')
 
   const markup = renderMarkup(Card, { children: snippet('<p>Body</p>') })
 
-  assert.deepEqual(classList(markup, 'article'), ['rs-card'])
-  assert.ok(markup.includes('rs-card__body'), 'Card always renders the body wrapper')
-  assert.ok(markup.includes('rs-card__content'), 'Card always renders the content wrapper')
-  assert.ok(!markup.includes('rs-card__media'), 'Card omits the media band when media is absent')
+  assert.deepEqual(classList(markup, 'div'), ['rs-card'])
+  assert.ok(!openingTag(markup, 'article'), 'Card must not claim to be an article by default')
+  assert.match(markup, /<div class="rs-card__body">(?:<!--.*?-->)*<p>Body<\/p>/)
+  assert.equal((markup.match(/<div\b/g) ?? []).length, 2, 'the root and the body, nothing else')
+  assert.ok(!markup.includes('rs-card__media'), 'Card omits media when the snippet is absent')
   assert.ok(!markup.includes('rs-card__meta'), 'Card omits the meta row when meta is absent')
 })
 
-test('Card renders media and meta wrappers only when their snippets are provided', async () => {
+test('Card renders media first with no wrapper and meta last inside the body', async () => {
   const Card = await loadComponent('Card')
+  const media = snippet('<img class="rs-card__media" alt="" src="x.png" />')
 
-  const mediaMarkup = renderMarkup(Card, { media: snippet('<img alt="" src="x.png" />') })
-  assert.ok(mediaMarkup.includes('rs-card__media'), 'media snippet renders the media band')
-  assert.match(mediaMarkup, /<img[^>]*src="x\.png"/)
+  const mediaMarkup = renderMarkup(Card, { media })
+  assert.equal((mediaMarkup.match(/<div\b/g) ?? []).length, 2, 'media gets no wrapper')
+  assert.equal((mediaMarkup.match(/rs-card__media/g) ?? []).length, 1)
 
   const metaMarkup = renderMarkup(Card, { meta: snippet('<span>Tag</span>') })
   assert.ok(metaMarkup.includes('rs-card__meta'), 'meta snippet renders the meta row')
-  assert.ok(!metaMarkup.includes('rs-card__media'), 'a meta-only card keeps the media band off')
+  assert.ok(!metaMarkup.includes('rs-card__media'), 'a meta-only card has no media')
 
   const fullMarkup = renderMarkup(Card, {
-    media: snippet('<img alt="" src="x.png" />'),
+    media,
     meta: snippet('<span>Tag</span>'),
     children: snippet('<p>Body</p>'),
   })
-  assert.ok(fullMarkup.indexOf('rs-card__media') < fullMarkup.indexOf('rs-card__body'))
-  assert.ok(fullMarkup.indexOf('rs-card__body') < fullMarkup.indexOf('rs-card__meta'))
+  const order = ['rs-card__media', 'rs-card__body', '<p>Body</p>', 'rs-card__meta']
+  const positions = order.map((part) => fullMarkup.indexOf(part))
+  assert.ok(!positions.includes(-1), 'every part renders')
+  assert.deepEqual(
+    positions,
+    [...positions].sort((x, y) => x - y),
+  )
 })
 
 test('Card as and class mirror the Astro component and spread native attributes', async () => {
@@ -755,14 +796,30 @@ test('Card styles compile through the shared barrel and keep every Astro selecto
     '.rs-card',
     '.rs-card__media',
     '.rs-card__body',
-    '.rs-card__content',
     '.rs-card__meta',
     '.rs-card__title',
     '.rs-card__description',
-    '.rs-card__token',
+    '.rs-card__link',
+    '.rs-card__link::after',
+    '.rs-card__link:focus-visible::after',
   ]) {
     assert.ok(css.includes(selector), `compiled Card CSS must contain ${selector}`)
   }
+
+  for (const removed of ['rs-card__content', 'rs-card__token']) {
+    assert.ok(!css.includes(removed), `compiled Card CSS must not contain ${removed}`)
+  }
+  assert.match(css, /\.rs-card__body\s*\{[^}]*flex:\s*1 1 auto/, 'the body grows')
+  assert.match(
+    css,
+    /\.rs-card__meta\s*\{[^}]*margin-block-start:\s*auto/,
+    'meta pins to the bottom',
+  )
+  assert.match(
+    css,
+    /\.rs-card__link:focus-visible::after\s*\{[^}]*outline-offset:\s*-2px/,
+    'the focus ring is inset',
+  )
 })
 
 test('Grid renders .rs-grid with exactly the column modifier for each column count', async () => {
@@ -1442,491 +1499,125 @@ test('Scroll style block is identical to Scroll.astro inside :global', () => {
   assertPortsAstroStyle('Scroll')
 })
 
-/** Builds a `children` snippet that renders the wiring Field hands to the control. */
-const controlSnippet = () =>
-  createRawSnippet((wiring) => ({
-    render: () => {
-      const props = wiring()
-      const describedBy = props['aria-describedby']
-      const invalid = props['aria-invalid']
-      return [
-        '<input',
-        ` id="${props.id}"`,
-        describedBy ? ` aria-describedby="${describedBy}"` : '',
-        invalid ? ` aria-invalid="${invalid}"` : '',
-        props.required ? ' required' : '',
-        props.disabled ? ' disabled' : '',
-        ' />',
-      ].join('')
-    },
-  }))
-
-/** Reads an attribute value off the first tag that carries it. */
-const attributeValue = (markup, name) =>
-  markup.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? undefined
-
-test('Label renders .rs-label, defaults to <label> and only forwards for on a real label', async () => {
+test('Label is always a <label> and spreads for onto it', async () => {
   const Label = await loadComponent('Label')
 
   const markup = renderMarkup(Label, { for: 'email', children: snippet('Email') })
   const tag = openingTag(markup, 'label')
-  assert.ok(tag.startsWith('<label'), 'Label defaults to the label tag')
   assert.match(tag, /for="email"/)
   assert.deepEqual(classList(markup, 'label'), ['rs-label'])
-  assert.match(markup, />Email</)
 
-  for (const nonLabelTag of ['span', 'div']) {
-    const nonLabel = renderMarkup(Label, { as: nonLabelTag, for: 'email' })
-    assert.ok(
-      openingTag(nonLabel, nonLabelTag).length > 0,
-      `Label as="${nonLabelTag}" must render a <${nonLabelTag}>`,
-    )
-    assert.doesNotMatch(
-      openingTag(nonLabel, nonLabelTag),
-      /for=/,
-      `Label as="${nonLabelTag}" must not render for — only a real label can own it`,
-    )
-    assert.ok(classList(nonLabel, nonLabelTag).includes('rs-label'))
-  }
+  const source = loadComponentSource('Label')
+  assert.doesNotMatch(source, /\bas\?:/, 'Label has no as prop, mirroring the Astro original')
+  assert.doesNotMatch(source, /optionalText|requiredText|sr-only/, 'Label renders no words')
 })
 
-test('Label required and optional markers stay inside the label element', async () => {
+test('Label required renders only a decorative asterisk after the content', async () => {
   const Label = await loadComponent('Label')
 
-  const required = renderMarkup(Label, { required: true, children: snippet('Email') })
-  assert.match(required, /<span class="rs-label__required" aria-hidden="true">\*<\/span>/)
-  assert.match(required, /<span class="rs-label__sr-only">\(required\)<\/span>/)
-  assert.doesNotMatch(required, /rs-label__optional/)
-
-  const optional = renderMarkup(Label, { optional: true, children: snippet('Phone') })
-  assert.match(optional, /<span class="rs-label__optional">\(optional\)<\/span>/)
-  assert.doesNotMatch(optional, /rs-label__required/)
-
-  const both = renderMarkup(Label, { required: true, optional: true, children: snippet('Email') })
-  assert.match(both, /rs-label__required/, 'required wins when both are set')
-  assert.doesNotMatch(
-    both,
-    /rs-label__optional/,
-    'required and optional are exclusive — never both',
+  const required = visible(renderMarkup(Label, { required: true, children: snippet('Email') }))
+  assert.match(
+    required,
+    /Email<span class="rs-label__required" aria-hidden="true">\*<\/span><\/label>/,
+    'the asterisk follows the last word with no whitespace and is hidden from screen readers',
   )
-
-  const custom = renderMarkup(Label, {
-    required: true,
-    requiredText: '(must fill)',
-    optionalText: '(nice to have)',
-  })
-  assert.match(custom, /<span class="rs-label__sr-only">\(must fill\)<\/span>/)
-
-  const customOptional = renderMarkup(Label, {
-    optional: true,
-    requiredText: '(must fill)',
-    optionalText: '(nice to have)',
-  })
-  assert.match(customOptional, /<span class="rs-label__optional">\(nice to have\)<\/span>/)
+  assert.doesNotMatch(openingTag(required, 'label'), /required/, 'required is not spread')
 
   const plain = renderMarkup(Label, { children: snippet('Notes') })
   assert.doesNotMatch(plain, /rs-label__required/)
-  assert.doesNotMatch(plain, /rs-label__optional/)
 })
 
 test('Label composes a consumer class and spreads native attributes', async () => {
   const Label = await loadComponent('Label')
 
-  const markup = renderMarkup(Label, {
-    class: 'consumer-class',
-    id: 'email-label',
-    'data-test': 'label',
-    children: snippet('Email'),
-  })
+  const markup = renderMarkup(Label, { class: 'consumer-class', id: 'email-label' })
 
+  assert.match(openingTag(markup, 'label'), /id="email-label"/)
   assert.deepEqual(classList(markup, 'label'), ['rs-label', 'consumer-class'])
-  const tag = openingTag(markup, 'label')
-  assert.match(tag, /id="email-label"/)
-  assert.match(tag, /data-test="label"/)
 })
 
-test('Field renders the label, control, hint and error blocks it is given', async () => {
+test('Field is a plain div around whatever the consumer writes', async () => {
   const Field = await loadComponent('Field')
 
-  const markup = renderMarkup(Field, {
-    label: 'Email',
-    hint: 'We only use this to reach you.',
-    error: 'Enter a valid address.',
-    children: controlSnippet(),
-  })
-
-  assert.ok(classList(markup).includes('rs-field'))
-  assert.match(markup, /class="rs-field__label"/)
-  assert.match(markup, /class="rs-field__control"/)
-  assert.match(markup, /class="rs-field__hint"/)
-  assert.match(markup, /class="rs-field__error"/)
-  assert.match(markup, /We only use this to reach you\./)
-  assert.match(markup, /Enter a valid address\./)
-
-  const bare = renderMarkup(Field, { children: controlSnippet() })
-  assert.doesNotMatch(bare, /rs-field__label/)
-  assert.doesNotMatch(bare, /rs-field__hint/)
-  assert.doesNotMatch(bare, /rs-field__error/)
-  assert.match(bare, /class="rs-field__control"/)
-})
-
-test('Field generates an id, links the label to the control and derives hint and error ids', async () => {
-  const Field = await loadComponent('Field')
-
-  const markup = renderMarkup(Field, {
-    label: 'Email',
-    hint: 'Helper',
-    error: 'Problem',
-    children: controlSnippet(),
-  })
-
-  const controlId = attributeValue(openingTag(markup, 'input'), 'id')
-  assert.match(controlId, /^rs-field-/, 'a missing id must be generated with the rs-field prefix')
+  const markup = visible(
+    renderMarkup(Field, { children: snippet('<input id="name" aria-describedby="name-hint">') }),
+  )
 
   assert.equal(
-    attributeValue(openingTag(markup, 'label'), 'for'),
-    controlId,
-    'the generated label for must match the control id',
-  )
-
-  const hintTag = markup.match(/<div class="rs-field__hint" id="([^"]*)"/)?.[1]
-  const errorTag = markup.match(/<div class="rs-field__error" id="([^"]*)"/)?.[1]
-  assert.equal(hintTag, `${controlId}-hint`)
-  assert.equal(errorTag, `${controlId}-error`)
-
-  const describedBy = attributeValue(openingTag(markup, 'input'), 'aria-describedby')
-  assert.equal(describedBy, `${controlId}-hint ${controlId}-error`)
-})
-
-test('Field respects an explicit id and explicit hint and error ids', async () => {
-  const Field = await loadComponent('Field')
-
-  const markup = renderMarkup(Field, {
-    id: 'account-email',
-    hintId: 'account-email-help',
-    errorId: 'account-email-error',
-    label: 'Email',
-    hint: 'Helper',
-    error: 'Problem',
-    children: controlSnippet(),
-  })
-
-  assert.equal(attributeValue(openingTag(markup, 'input'), 'id'), 'account-email')
-  assert.equal(attributeValue(openingTag(markup, 'label'), 'for'), 'account-email')
-  assert.match(markup, /class="rs-field__hint" id="account-email-help"/)
-  assert.match(markup, /class="rs-field__error" id="account-email-error"/)
-  assert.equal(
-    attributeValue(openingTag(markup, 'input'), 'aria-describedby'),
-    'account-email-help account-email-error',
-  )
-
-  const derived = renderMarkup(Field, {
-    id: 'account-email',
-    label: 'Email',
-    hint: 'Helper',
-    error: 'Problem',
-    children: controlSnippet(),
-  })
-  assert.equal(
-    attributeValue(derived, 'aria-describedby'),
-    'account-email-hint account-email-error',
+    markup.trim(),
+    '<div class="rs-field"><input id="name" aria-describedby="name-hint"></div>',
+    'Field adds no label, control, hint or error element of its own',
   )
 })
 
-test('Field only lists the hint and error ids that are actually rendered', async () => {
+test('Field adds rs-field--inline only when inline is set', async () => {
   const Field = await loadComponent('Field')
 
-  const hintOnly = renderMarkup(Field, {
-    id: 'f1',
-    hint: 'Helper',
-    children: controlSnippet(),
-  })
-  assert.equal(attributeValue(openingTag(hintOnly, 'input'), 'aria-describedby'), 'f1-hint')
-  assert.doesNotMatch(hintOnly, /aria-invalid/)
-
-  const errorOnly = renderMarkup(Field, {
-    id: 'f2',
-    error: 'Problem',
-    children: controlSnippet(),
-  })
-  assert.equal(attributeValue(openingTag(errorOnly, 'input'), 'aria-describedby'), 'f2-error')
-  assert.equal(attributeValue(openingTag(errorOnly, 'input'), 'aria-invalid'), 'true')
-
-  const neither = renderMarkup(Field, { id: 'f3', children: controlSnippet() })
-  assert.doesNotMatch(neither, /aria-describedby/)
-  assert.doesNotMatch(neither, /aria-invalid/)
+  assert.deepEqual(classList(renderMarkup(Field)), ['rs-field'])
+  assert.deepEqual(classList(renderMarkup(Field, { inline: true })), [
+    'rs-field',
+    'rs-field--inline',
+  ])
 })
 
-test('Field marks an error invalid and clears it once the error is removed', async () => {
+test('Field composes a consumer class and spreads native attributes onto the div', async () => {
   const Field = await loadComponent('Field')
 
-  const invalid = renderMarkup(Field, { id: 'f1', error: 'Problem', children: controlSnippet() })
-  assert.equal(attributeValue(openingTag(invalid, 'input'), 'aria-invalid'), 'true')
+  const markup = renderMarkup(Field, { id: 'row', 'data-kind': 'choice', class: 'consumer-class' })
 
-  const valid = renderMarkup(Field, { id: 'f1', children: controlSnippet() })
-  assert.doesNotMatch(openingTag(valid, 'input'), /aria-invalid/)
+  assert.match(openingTag(markup, 'div'), /id="row"/)
+  assert.match(openingTag(markup, 'div'), /data-kind="choice"/)
+  assert.deepEqual(classList(markup), ['rs-field', 'consumer-class'])
 })
 
-test('Field propagates required and disabled to the control wiring and label', async () => {
-  const Field = await loadComponent('Field')
-
-  const markup = renderMarkup(Field, {
-    id: 'f1',
-    label: 'Email',
-    required: true,
-    disabled: true,
-    children: controlSnippet(),
-  })
-
-  const input = openingTag(markup, 'input')
-  assert.match(input, /\brequired\b/, 'required must reach the control')
-  assert.match(input, /\bdisabled\b/, 'disabled must reach the control')
-  assert.ok(classList(markup).includes('rs-field--disabled'))
-  assert.match(markup, /<span class="rs-label__required" aria-hidden="true">\*<\/span>/)
-
-  const enabled = renderMarkup(Field, { id: 'f1', label: 'Email', children: controlSnippet() })
-  assert.doesNotMatch(openingTag(enabled, 'input'), /\brequired\b/)
-  assert.doesNotMatch(openingTag(enabled, 'input'), /\bdisabled\b/)
-  assert.ok(!classList(enabled).includes('rs-field--disabled'))
-})
-
-test('Field exposes aria-disabled on the wrapper only while disabled', async () => {
-  const Field = await loadComponent('Field')
-
-  const disabled = renderMarkup(Field, { id: 'f1', disabled: true, children: controlSnippet() })
-  assert.match(openingTag(disabled, 'div'), /aria-disabled="true"/)
-
-  const enabled = renderMarkup(Field, { id: 'f1', children: controlSnippet() })
-  assert.doesNotMatch(openingTag(enabled, 'div'), /aria-disabled/)
-
-  const explicit = renderMarkup(Field, {
-    id: 'f1',
-    'aria-disabled': 'true',
-    children: controlSnippet(),
-  })
-  assert.match(
-    openingTag(explicit, 'div'),
-    /aria-disabled="true"/,
-    'a consumer aria-disabled must be forwarded while enabled',
-  )
-
-  const override = renderMarkup(Field, {
-    id: 'f1',
-    disabled: true,
-    'aria-disabled': 'false',
-    children: controlSnippet(),
-  })
-  assert.match(
-    openingTag(override, 'div'),
-    /aria-disabled="true"/,
-    'the disabled prop owns aria-disabled on the wrapper',
-  )
-})
-
-test('Field disabled dims the label, control, hint and error together', async () => {
-  const css = await compileStyleBlock(styleBlockOf('Field'))
-  const disabledBlock = css.match(/\.rs-field--disabled[^{]*\{([^}]*)\}/)?.[0] ?? ''
-
-  for (const element of ['__label', '__control', '__hint', '__error']) {
-    assert.match(
-      disabledBlock,
-      new RegExp(`\\.rs-field--disabled\\s+\\.rs-field${element}\\b`),
-      `the disabled modifier must dim .rs-field${element}`,
-    )
-  }
-
-  assert.match(disabledBlock, /opacity:\s*0?\.\d+/, 'dimming must use a reduced opacity')
-})
-
-test('Field forwards requiredText and optionalText to the Label it renders', async () => {
-  const Field = await loadComponent('Field')
-
-  const required = renderMarkup(Field, {
-    id: 'f1',
-    label: 'Email',
-    required: true,
-    requiredText: '(must fill)',
-    children: controlSnippet(),
-  })
-  assert.match(required, /<span class="rs-label__sr-only">\(must fill\)<\/span>/)
-
-  const optional = renderMarkup(Field, {
-    id: 'f2',
-    label: 'Referral code',
-    optional: true,
-    optionalText: '(nice to have)',
-    children: controlSnippet(),
-  })
-  assert.match(optional, /<span class="rs-label__optional">\(nice to have\)<\/span>/)
-})
-
-test('Field passes its control id into the labelSlot so for cannot drift', async () => {
-  const Field = await loadComponent('Field')
-  const labelSlot = createRawSnippet((id) => ({
-    render: () => `<label class="custom-label" for="${id()}">Custom</label>`,
-  }))
-
-  const markup = renderMarkup(Field, {
-    id: 'account-name',
-    labelSlot,
-    children: controlSnippet(),
-  })
-
-  const controlId = attributeValue(openingTag(markup, 'input'), 'id')
-  assert.equal(controlId, 'account-name')
-  assert.equal(
-    attributeValue(openingTag(markup, 'label'), 'for'),
-    controlId,
-    'the labelSlot id must be the control id Field generated or received',
-  )
-
-  const generated = renderMarkup(Field, { labelSlot, children: controlSnippet() })
-  const generatedId = attributeValue(openingTag(generated, 'input'), 'id')
-  assert.match(generatedId, /^rs-field-/, 'a missing id must still be generated for the slot')
-  assert.equal(attributeValue(openingTag(generated, 'label'), 'for'), generatedId)
-})
-
-test('Field gives each instance a distinct generated id', async () => {
-  const TwoFields = await loadInline(`<script>
-    import Field from './Field.svelte'
-  </script>
-  <Field label="One">
-    {#snippet children(control)}
-      <input {...control} />
-    {/snippet}
-  </Field>
-  <Field label="Two">
-    {#snippet children(control)}
-      <input {...control} />
-    {/snippet}
-  </Field>`)
-
-  const markup = renderMarkup(TwoFields)
-  const ids = [...markup.matchAll(/<input id="([^"]*)"/g)].map((match) => match[1])
-
-  assert.equal(ids.length, 2, 'both fields must render a control')
-  assert.notEqual(ids[0], ids[1], 'two Field instances must not share a generated id')
-
-  const fors = [...markup.matchAll(/<label[^>]*for="([^"]*)"/g)].map((match) => match[1])
-  assert.deepEqual(fors, ids, 'each label for must follow its own control id')
-})
-
-test('Field keeps hint and error ids in sync when they come from snippets', async () => {
-  const Field = await loadComponent('Field')
-
-  const markup = renderMarkup(Field, {
-    id: 'custom',
-    hintId: 'custom-hint',
-    hintSlot: snippet('Custom helper'),
-    errorSlot: snippet('Custom problem'),
-    children: controlSnippet(),
-  })
-
-  assert.match(markup, /Custom helper/)
-  assert.match(markup, /Custom problem/)
-  assert.match(markup, /class="rs-field__hint" id="custom-hint"/)
-  assert.match(markup, /class="rs-field__error" id="custom-error"/)
-  assert.equal(
-    attributeValue(openingTag(markup, 'input'), 'aria-describedby'),
-    'custom-hint custom-error',
-  )
-})
-
-test('Field as and class mirror the Astro component and spread native attributes', async () => {
-  const Field = await loadComponent('Field')
-
-  assert.ok(openingTag(renderMarkup(Field), 'div').startsWith('<div'))
-
-  const markup = renderMarkup(Field, {
-    as: 'section',
-    class: 'consumer-class',
-    'data-region': 'account',
-    children: controlSnippet(),
-  })
-  assert.ok(openingTag(markup, 'section').length > 0, 'Field as="section" must render a <section>')
-  assert.deepEqual(classList(markup, 'section'), ['rs-field', 'consumer-class'])
-  assert.match(openingTag(markup, 'section'), /data-region="account"/)
-
-  const wrapped = renderMarkup(Field, { id: 'field-section', children: controlSnippet() })
-  assert.equal(
-    attributeValue(openingTag(wrapped, 'input'), 'id'),
-    'field-section',
-    'Field id is the control id, not a wrapper attribute',
-  )
-})
-
-test('Field styles compile through the shared barrel and keep the Astro selectors', async () => {
+test('Field styles compile with the inline grid and the text column', async () => {
   const css = await compileStyleBlock(styleBlockOf('Field'))
 
-  for (const selector of [
-    '.rs-field',
-    '.rs-field__control',
-    '.rs-field__hint',
-    '.rs-field__error',
-  ]) {
+  for (const selector of ['.rs-field', '.rs-field--inline', '.rs-field__hint', '.rs-field__error']) {
     assert.ok(css.includes(selector), `compiled Field CSS must contain ${selector}`)
   }
-
-  assert.match(
-    css,
-    /@container\s*\(min-width:\s*500px\)/,
-    'Field restates its gap at the sm container query',
+  assert.match(css, /grid-template-columns:\s*auto 1fr/)
+  assert.equal(
+    (css.match(/grid-column:\s*var\(--rs-field-text-column, auto\)/g) ?? []).length,
+    2,
+    'the hint and the error both read the text column',
   )
+  assert.ok(!/@container/.test(css), 'Field has no container query')
 })
 
-test('Label styles compile through the shared barrel and keep the Astro selectors', async () => {
+test('Label styles compile with the offset the inline Field sets', async () => {
   const css = await compileStyleBlock(styleBlockOf('Label'))
 
-  for (const selector of [
-    '.rs-label',
-    '.rs-label__required',
-    '.rs-label__optional',
-    '.rs-label__sr-only',
-  ]) {
+  for (const selector of ['.rs-label', '.rs-label__required', '.rs-label__optional']) {
     assert.ok(css.includes(selector), `compiled Label CSS must contain ${selector}`)
   }
-
-  assert.match(
-    css,
-    /@container\s*\(min-width:\s*500px\)/,
-    'Label restates its type scale at the sm container query',
-  )
+  assert.match(css, /padding-block-start:\s*var\(--rs-label-offset, 0\)/)
+  assert.ok(!/@container/.test(css), 'Label has no container query')
 })
 
-test('packages/svelte/src/index.ts re-exports Field and Label with their prop union types', () => {
+test('Field style block is identical to Field.astro inside :global', () => {
+  assertPortsAstroStyle('Field')
+})
+
+test('Label style block is identical to Label.astro inside :global', () => {
+  assertPortsAstroStyle('Label')
+})
+
+test('packages/svelte exports Field and Label from the barrel and as subpaths', () => {
   const index = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
 
-  const unions = {
-    Field: ['FieldTag', 'FieldControlProps'],
-    Label: ['LabelTag'],
-  }
-
-  for (const [name, exportedTypes] of Object.entries(unions)) {
+  for (const name of ['Field', 'Label']) {
     assert.match(
       index,
       new RegExp(`export \\{ default as ${name} \\} from './components/${name}\\.svelte'`),
       `index.ts must export the ${name} component`,
-    )
-    assert.match(
-      index,
-      new RegExp(`export type \\* from './components/${name}\\.svelte'`),
-      `index.ts must re-export the ${name} prop union types`,
     )
     assert.equal(
       pkg.exports[`./components/${name}`],
       `./src/components/${name}.svelte`,
       `package.json must expose ./components/${name}`,
     )
-
-    const source = readFileSync(join(componentsDir, `${name}.svelte`), 'utf8')
-    for (const exportedType of exportedTypes) {
-      assert.match(
-        source,
-        new RegExp(`export type ${exportedType}\\b`),
-        `${name}.svelte must export the ${exportedType} union`,
-      )
-    }
   }
 })
 
@@ -2355,6 +2046,341 @@ test('Popover styles match the Astro rule block', async () => {
   assert.match(css, /\.rs-popover:popover-open\s*\{\s*display:\s*flex/, 'flex only while open')
   assert.match(css, /@supports \(position-area: block-end\)/, 'anchoring is progressive')
   assert.match(css, /position-anchor:\s*auto/)
+})
+
+test('Tooltip is exported from the barrel, as a subpath, like the Astro package', () => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+
+  assert.equal(pkg.exports['./components/Tooltip'], './src/components/Tooltip.svelte')
+  assert.equal(basePkg.exports['./components/Tooltip'], './src/components/Tooltip.astro')
+  assert.match(barrel, /export \{ default as Tooltip \} from '\.\/components\/Tooltip\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Tooltip\.svelte'/)
+  assert.match(loadComponentSource('Tooltip'), /export type TooltipProps = \{/)
+})
+
+test('Tooltip server-renders a span around its children without touching the DOM', async () => {
+  const Tooltip = await loadComponent('Tooltip')
+  const { window, document } = globalThis
+  delete globalThis.window
+  delete globalThis.document
+  let markup
+  try {
+    markup = renderMarkup(Tooltip, {
+      id: 'deploy-tip',
+      class: 'consumer-class',
+      children: snippet('<button>Deploy</button>'),
+    })
+  } finally {
+    Object.assign(globalThis, { window, document })
+  }
+
+  assert.match(openingTag(markup, 'span'), /id="deploy-tip"/)
+  assert.deepEqual(classList(markup, 'span'), ['rs-tooltip', 'consumer-class'])
+  assert.match(visible(markup), /^<span [^>]*><button>Deploy<\/button><\/span>$/)
+})
+
+test('Tooltip styles match the Astro rule block and open on hover and focus', async () => {
+  const astro = readFileSync(
+    join(repoRoot, 'packages', 'base', 'src', 'components', 'Tooltip.astro'),
+    'utf8',
+  )
+  /** Strips the indentation and the Svelte-only wrapper, leaving the rules in order. */
+  const rules = (block) =>
+    block
+      .replace(/@use [^;]+;/, '')
+      .replace(/:global \{([\s\S]*)\}/, '$1')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+  const astroBlock = astro.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]
+  assert.deepEqual(rules(styleBlockOf('Tooltip')), rules(astroBlock))
+
+  const css = (await compileStyleBlock(styleBlockOf('Tooltip'))).replaceAll(':global ', '')
+  assert.match(
+    css,
+    /\.rs-tooltip:hover,\s*\.rs-tooltip:focus-within\s*\{\s*--rs-tooltip-open:\s*true/,
+  )
+  assert.match(
+    css,
+    /\.rs-tooltip--dismissed:hover,\s*\.rs-tooltip--dismissed:focus-within\s*\{\s*--rs-tooltip-open:\s*false/,
+  )
+  assert.ok(
+    css.indexOf('.rs-tooltip--dismissed:hover') > css.indexOf('.rs-tooltip:hover'),
+    'the dismissed rule comes after the open rule, so it wins',
+  )
+  assert.match(css, /@container style\(--rs-tooltip-open:\s*true\)\s*\{[^}]*display:\s*block/)
+})
+
+/**
+ * jsdom has no pointer, so `:hover` never matches. This reads it as a `data-hover` attribute,
+ * which `hover` and `unhover` set the way the browser sets `:hover`: on the element and its
+ * ancestors. Returns the teardown.
+ */
+const fakeHover = () => {
+  const { Element, Document } = globalThis.window
+  const originals = [
+    [Element.prototype, 'matches'],
+    [Document.prototype, 'querySelectorAll'],
+  ].map(([owner, name]) => {
+    const original = owner[name]
+    owner[name] = function (selector) {
+      return original.call(this, selector.replaceAll(':hover', '[data-hover]'))
+    }
+    return () => {
+      owner[name] = original
+    }
+  })
+  return () => originals.forEach((restore) => restore())
+}
+
+const hover = (element) => {
+  for (let node = element; node; node = node.parentElement) node.setAttribute('data-hover', '')
+}
+
+/** Moves the pointer off an element, towards `to`, as the browser reports it. */
+const unhover = (element, to = document.body) => {
+  for (let node = element; node; node = node.parentElement) node.removeAttribute('data-hover')
+  if (to !== document.body) hover(to)
+  element.dispatchEvent(new window.MouseEvent('pointerout', { bubbles: true, relatedTarget: to }))
+}
+
+const pressEscape = (target = document.activeElement ?? document.body) => {
+  const event = new window.KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  })
+  target.dispatchEvent(event)
+  return event
+}
+
+/** Mounts two tooltips and an element outside both, for the dismiss behaviour. */
+const mountTooltips = async () => {
+  await writeClientComponent('Tooltip', loadComponentSource('Tooltip'), { stable: true })
+  const Fixture = await loadFixtureComponent(
+    `TooltipFixture-${randomUUID()}`,
+    `<script lang="ts">
+  import Tooltip from './Tooltip.svelte'
+
+  let extra = $state('first')
+  let title = $state('one')
+  let shown = $state(2)
+
+  export const rename = (next: string) => (extra = next)
+  export const retitle = (next: string) => (title = next)
+  export const show = (next: number) => (shown = next)
+</script>
+
+{#if shown > 0}
+  <Tooltip class={extra} data-title={title}>
+    <button>Deploy</button>
+    <span class="rs-tooltip__content" role="tooltip">Builds main.</span>
+  </Tooltip>
+{/if}
+{#if shown > 1}
+  <Tooltip><button>Roll back</button></Tooltip>
+{/if}
+<button>Outside</button>`,
+  )
+  const clientEntry = pathToFileURL(
+    join(
+      dirname(require.resolve('svelte/package.json')),
+      require('svelte/package.json').exports['.'].browser,
+    ),
+  ).href
+  const { mount, unmount, flushSync } = await import(clientEntry)
+
+  const restoreHover = fakeHover()
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  const instance = mount(Fixture, { target })
+  flushSync()
+
+  const [first, second] = target.querySelectorAll('.rs-tooltip')
+  const [deploy, rollback, outside] = target.querySelectorAll('button')
+  return {
+    instance,
+    flushSync,
+    first,
+    second,
+    deploy,
+    rollback,
+    outside,
+    dismissed: (block) => block.classList.contains('rs-tooltip--dismissed'),
+    teardown: () => {
+      unmount(instance)
+      flushSync()
+      target.remove()
+      restoreHover()
+    },
+  }
+}
+
+test('Escape dismisses a focused Tooltip until focus leaves it', async () => {
+  const { first, second, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    const event = pressEscape()
+
+    assert.ok(dismissed(first))
+    assert.ok(!dismissed(second), 'the other tooltip is left alone')
+    assert.ok(event.defaultPrevented, 'so a surrounding dialog stays open')
+    assert.ok(!pressEscape().defaultPrevented, 'nothing is left open, so the key passes through')
+    assert.ok(dismissed(first), 'it stays dismissed while focus remains')
+
+    outside.focus()
+    assert.ok(!dismissed(first), 'it can open again once focus has left')
+  } finally {
+    teardown()
+  }
+})
+
+test('Escape dismisses a hovered Tooltip until the pointer leaves it', async () => {
+  const { first, deploy, dismissed, teardown } = await mountTooltips()
+  try {
+    hover(deploy)
+    pressEscape()
+    assert.ok(dismissed(first))
+
+    unhover(deploy, first)
+    assert.ok(dismissed(first), 'moving within the tooltip does not release it')
+
+    unhover(first)
+    assert.ok(!dismissed(first))
+  } finally {
+    teardown()
+  }
+})
+
+test('Escape-dismissed Tooltip releases when the pointer moves outside it', async () => {
+  const { first, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    hover(deploy)
+    hover(first)
+    pressEscape()
+    assert.ok(dismissed(first))
+
+    // Moving the pointer onto an element outside the dismissed tooltip must clear it.
+    outside.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true }))
+    assert.ok(!dismissed(first), 'released when the pointer moves outside the dismissed tooltip')
+  } finally {
+    teardown()
+  }
+})
+
+test('a dismissed Tooltip waits for both the pointer and focus to leave', async () => {
+  const { first, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    for (const leaveFirst of ['pointer', 'focus']) {
+      deploy.focus()
+      hover(deploy)
+      pressEscape()
+
+      const steps = [() => unhover(deploy), () => outside.focus()]
+      if (leaveFirst === 'focus') steps.reverse()
+
+      steps[0]()
+      assert.ok(dismissed(first), `still dismissed after only the ${leaveFirst} left`)
+      steps[1]()
+      assert.ok(!dismissed(first), 'released once both have left')
+    }
+  } finally {
+    teardown()
+  }
+})
+
+test('two Tooltips are dismissed and released independently', async () => {
+  const { first, second, deploy, rollback, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    hover(rollback)
+    pressEscape()
+    assert.ok(dismissed(first) && dismissed(second), 'Escape shuts every open tooltip')
+
+    outside.focus()
+    assert.ok(!dismissed(first))
+    assert.ok(dismissed(second), 'the hovered one stays shut')
+  } finally {
+    teardown()
+  }
+})
+
+test('re-rendering a Tooltip keeps the dismissed state set on its element', async () => {
+  const { instance, flushSync, first, deploy, outside, dismissed, teardown } = await mountTooltips()
+  try {
+    deploy.focus()
+    pressEscape()
+
+    for (const next of ['second', 'third']) {
+      instance.rename(next)
+      flushSync()
+      assert.ok(first.classList.contains(next), 'the class prop re-rendered')
+      assert.ok(dismissed(first))
+    }
+    instance.retitle('two')
+    flushSync()
+    assert.ok(dismissed(first), 'another attribute changing does not wipe it either')
+
+    outside.focus()
+    assert.ok(!dismissed(first))
+    instance.retitle('three')
+    flushSync()
+    assert.ok(!dismissed(first), 'a released tooltip is not dismissed again by a re-render')
+    instance.rename('fourth')
+    flushSync()
+    assert.equal(first.getAttribute('class'), 'rs-tooltip fourth')
+
+    // A script outside the component, like the Astro Tooltip's, may set it too.
+    first.classList.add('rs-tooltip--dismissed')
+    instance.rename('fifth')
+    flushSync()
+    assert.ok(dismissed(first))
+  } finally {
+    teardown()
+  }
+})
+
+test('every Tooltip shares one set of document listeners, removed with the last', async () => {
+  const live = []
+  const { addEventListener, removeEventListener } = document
+  const watched = ['keydown', 'pointerout', 'focusout']
+  document.addEventListener = function (type, listener, options) {
+    if (watched.includes(type)) live.push({ type, listener })
+    return addEventListener.call(this, type, listener, options)
+  }
+  document.removeEventListener = function (type, listener, options) {
+    const index = live.findIndex((entry) => entry.type === type && entry.listener === listener)
+    if (index !== -1) live.splice(index, 1)
+    return removeEventListener.call(this, type, listener, options)
+  }
+  const types = () => live.map(({ type }) => type)
+
+  try {
+    const { instance, flushSync, teardown } = await mountTooltips()
+    assert.deepEqual(types(), watched, 'two tooltips, one set')
+
+    instance.show(1)
+    flushSync()
+    assert.deepEqual(types(), watched, 'one tooltip is still mounted')
+
+    instance.show(0)
+    flushSync()
+    assert.deepEqual(types(), [], 'the last one removes them')
+
+    instance.show(2)
+    flushSync()
+    assert.deepEqual(types(), watched, 'a later tooltip attaches them again')
+
+    teardown()
+    assert.deepEqual(types(), [])
+  } finally {
+    Object.assign(document, { addEventListener, removeEventListener })
+  }
 })
 
 test('Dialog is exported from the barrel, as a subpath, like the Astro package', () => {
@@ -2837,8 +2863,11 @@ test('the Checks workflow runs the Svelte package tests after the type check', (
   )
 })
 
-test('Figure is exported from the barrel, as a subpath, with its prop union types', () => {
+test('Figure is exported from the barrel and as a subpath, like the Astro package', () => {
   const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const basePkg = JSON.parse(
+    readFileSync(join(repoRoot, 'packages', 'base', 'package.json'), 'utf8'),
+  )
   const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
 
   assert.equal(
@@ -2846,279 +2875,84 @@ test('Figure is exported from the barrel, as a subpath, with its prop union type
     './src/components/Figure.svelte',
     'packages/svelte must export ./components/Figure',
   )
-  assert.match(
-    barrel,
-    /export \{ default as Figure \} from '\.\/components\/Figure\.svelte'/,
-    'the barrel must export the Figure value',
+  assert.equal(
+    basePkg.exports['./components/Figure'],
+    './src/components/Figure.astro',
+    'the Astro package exports the same subpath',
   )
-  assert.match(
-    barrel,
-    /export type \* from '\.\/components\/Figure\.svelte'/,
-    'the barrel must re-export the Figure prop union types',
-  )
-
-  const source = loadComponentSource('Figure')
-  for (const union of ['FigureTag', 'FigureVariant', 'FigureCaptionAlign']) {
-    assert.match(source, new RegExp(`export type ${union}\\b`), `Figure must export ${union}`)
-  }
-})
-
-test('Figure renders a figure root with the media wrapper and no caption by default', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const markup = renderMarkup(Figure, { children: snippet('<img alt="" src="x.png" />') })
-
-  assert.ok(openingTag(markup, 'figure').length > 0, 'Figure must default to a <figure> root')
-  assert.deepEqual(classList(markup, 'figure'), ['rs-figure'])
-  assert.ok(markup.includes('rs-figure__media'), 'Figure always renders the media wrapper')
-  assert.match(markup, /<img[^>]*src="x\.png"/, 'children render inside the media wrapper')
-  assert.ok(
-    markup.indexOf('rs-figure__media') < markup.indexOf('<img'),
-    'children must render inside the media wrapper, not beside it',
-  )
-  assert.ok(
-    !markup.includes('figcaption'),
-    'no caption prop or snippet must render no <figcaption>',
-  )
-  assert.ok(
-    !markup.includes('rs-figure__caption'),
-    'no caption prop or snippet must render no caption element at all',
+  assert.match(barrel, /export \{ default as Figure \} from '\.\/components\/Figure\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Figure\.svelte'/)
+  assert.doesNotMatch(
+    loadComponentSource('Figure'),
+    /FigureTag|FigureVariant|FigureCaptionAlign|captionSlot|captionAlign|svelte:element/,
+    'the pre-review props are removed',
   )
 })
 
-test('Figure renders the caption prop as a figcaption inside the figure root', async () => {
+test('Figure is a fixed figure with its media as a direct child and no caption by default', async () => {
   const Figure = await loadComponent('Figure')
 
   const markup = visible(
     renderMarkup(Figure, {
-      caption: 'Deployment pipeline stages',
-      children: snippet('<img alt="" src="x.png" />'),
+      children: snippet('<img class="rs-figure__media" alt="" src="x.png" />'),
     }),
   )
 
   assert.match(
     markup,
-    /<figcaption class="rs-figure__caption">Deployment pipeline stages<\/figcaption>/,
-    'the caption prop must render inside a figcaption',
+    /^<figure class="rs-figure"><img class="rs-figure__media" alt="" src="x\.png"\s*\/?>\s*<\/figure>$/,
+    'the media sits directly in the figure, with no wrapper and no caption element',
   )
-  assert.ok(
-    markup.indexOf('</figure>') > markup.indexOf('</figcaption>'),
-    'the figcaption must sit inside the figure so assistive tech associates it',
+})
+
+test('Figure renders the caption snippet as a figcaption after the media', async () => {
+  const Figure = await loadComponent('Figure')
+
+  const markup = visible(
+    renderMarkup(Figure, {
+      children: snippet('<img alt="" src="x.png" />'),
+      caption: snippet('<cite>NASA</cite>'),
+    }),
+  )
+
+  assert.match(
+    markup,
+    /<img[^>]*>\s*<figcaption class="rs-figure__caption">\s*<cite>NASA<\/cite>\s*<\/figcaption>\s*<\/figure>$/,
+    'the caption is the last child of the figure',
   )
   assert.equal((markup.match(/<figcaption/g) ?? []).length, 1, 'exactly one figcaption renders')
 })
 
-test('Figure renders the caption snippet and combines it with the caption prop', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const slotOnly = visible(
-    renderMarkup(Figure, {
-      captionSlot: snippet('Fig. 1 — <em>Edge</em> reads.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.ok(
-    slotOnly.includes('rs-figure__caption'),
-    'a caption snippet alone must render the caption element',
-  )
-  assert.match(slotOnly, /Fig\. 1 — <em>Edge<\/em> reads\./)
-
-  const both = visible(
-    renderMarkup(Figure, {
-      caption: 'Fig. 1',
-      captionSlot: snippet(' — Edge reads.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.equal((both.match(/<figcaption/g) ?? []).length, 1, 'prop and snippet share one caption')
-  assert.match(
-    both,
-    /<figcaption class="rs-figure__caption">Fig\. 1\s*— Edge reads\.<\/figcaption>/,
-    'the caption prop renders before the snippet, in source order',
-  )
-  assert.ok(
-    both.indexOf('Fig. 1') < both.indexOf('— Edge reads.'),
-    'the prop text must precede the snippet text',
-  )
-})
-
-test('Figure treats a blank caption as absent, but a snippet still renders the caption element', async () => {
-  const Figure = await loadComponent('Figure')
-
-  for (const caption of ['', '   ', '\n\t']) {
-    const markup = visible(
-      renderMarkup(Figure, {
-        caption,
-        children: snippet('<img alt="" src="x.png" />'),
-      }),
-    )
-    assert.ok(
-      !markup.includes('rs-figure__caption'),
-      `caption ${JSON.stringify(caption)} must not render a caption element`,
-    )
-  }
-
-  const withSlot = visible(
-    renderMarkup(Figure, {
-      caption: '   ',
-      captionSlot: snippet('From the snippet.'),
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-  assert.match(
-    withSlot,
-    /<figcaption class="rs-figure__caption">From the snippet\.<\/figcaption>/,
-    'a blank prop is dropped while the snippet still renders',
-  )
-})
-
-test('Figure as="div" swaps figcaption for a role="note" caption, keeping the block classes', async () => {
-  const Figure = await loadComponent('Figure')
-
-  const markup = visible(
-    renderMarkup(Figure, {
-      as: 'div',
-      caption: 'Rendered as a plain container',
-      children: snippet('<img alt="" src="x.png" />'),
-    }),
-  )
-
-  assert.ok(openingTag(markup, 'div').length > 0, 'as="div" must render a <div> root')
-  assert.ok(!openingTag(markup, 'figure'), 'as="div" must not also render a <figure>')
-  assert.deepEqual(classList(markup, 'div'), ['rs-figure'])
-  assert.ok(
-    !markup.includes('<figcaption'),
-    'a <figcaption> outside a <figure> is invalid, so the div root must not render one',
-  )
-  assert.match(
-    markup,
-    /<div class="rs-figure__caption" role="note">Rendered as a plain container<\/div>/,
-    'the div root pairs the caption with role="note"',
-  )
-})
-
-test('Figure renders exactly the bordered and caption-align modifiers that were set', async () => {
-  const Figure = await loadComponent('Figure')
-  const variants = ['rs-figure--bordered']
-  const alignments = ['rs-figure__caption--center']
-
-  const cases = [
-    { label: 'defaults', props: { caption: 'C' }, expected: [] },
-    { label: 'default variant', props: { variant: 'default', caption: 'C' }, expected: [] },
-    {
-      label: 'bordered',
-      props: { variant: 'bordered', caption: 'C' },
-      expected: ['rs-figure--bordered'],
-    },
-  ]
-
-  for (const { label, props, expected } of cases) {
-    const classes = classList(renderMarkup(Figure, props), 'figure')
-    for (const modifier of variants) {
-      assert.equal(
-        classes.includes(modifier),
-        expected.includes(modifier),
-        `Figure ${label} must ${expected.includes(modifier) ? '' : 'not '}render ${modifier}`,
-      )
-    }
-  }
-
-  const alignCases = [
-    { label: 'default alignment', props: { caption: 'C' }, expected: [] },
-    { label: 'start', props: { captionAlign: 'start', caption: 'C' }, expected: [] },
-    {
-      label: 'center',
-      props: { captionAlign: 'center', caption: 'C' },
-      expected: ['rs-figure__caption--center'],
-    },
-  ]
-
-  for (const { label, props, expected } of alignCases) {
-    const classes = classList(renderMarkup(Figure, props), 'figcaption')
-    assert.ok(classes.includes('rs-figure__caption'), `Figure ${label} must keep the caption class`)
-    for (const modifier of alignments) {
-      assert.equal(
-        classes.includes(modifier),
-        expected.includes(modifier),
-        `Figure ${label} must ${expected.includes(modifier) ? '' : 'not '}render ${modifier}`,
-      )
-    }
-  }
-})
-
-test('Figure spreads native attributes and composes a consumer class on the root only', async () => {
+test('Figure spreads native attributes and composes a consumer class on the root', async () => {
   const Figure = await loadComponent('Figure')
 
   const markup = renderMarkup(Figure, {
     id: 'pipeline',
     'data-region': 'docs',
     class: 'consumer-class',
-    variant: 'bordered',
-    caption: 'Pipeline',
-    children: snippet('<img alt="" src="x.png" />'),
+    caption: snippet('<span>Pipeline</span>'),
   })
 
   const root = openingTag(markup, 'figure')
   assert.match(root, /id="pipeline"/)
   assert.match(root, /data-region="docs"/)
-  assert.deepEqual(classList(markup, 'figure'), [
-    'rs-figure',
-    'rs-figure--bordered',
-    'consumer-class',
-  ])
-  assert.ok(
-    !root.includes('rs-figure__media'),
-    'the media wrapper must not take the attributes the root owns',
-  )
-  assert.ok(
-    !openingTag(markup, 'figcaption').includes('consumer-class'),
-    'the consumer class belongs to the root, not the caption',
-  )
+  assert.deepEqual(classList(markup, 'figure'), ['rs-figure', 'consumer-class'])
+  assert.deepEqual(classList(markup, 'figcaption'), ['rs-figure__caption'])
+})
+
+test('Figure style block is identical to Figure.astro inside :global', () => {
+  assertPortsAstroStyle('Figure')
 })
 
 test('Figure styles compile through the shared barrel and keep every selector', async () => {
   const css = await compileStyleBlock(styleBlockOf('Figure'))
 
-  for (const selector of [
-    '.rs-figure',
-    '.rs-figure--bordered',
-    '.rs-figure__media',
-    '.rs-figure__caption',
-    '.rs-figure__caption--center',
-  ]) {
+  for (const selector of ['.rs-figure', '.rs-figure__media', '.rs-figure__caption']) {
     assert.ok(css.includes(selector), `compiled Figure CSS must contain ${selector}`)
   }
-
-  assert.match(
-    css,
-    /@container\s*\(min-width:\s*500px\)/,
-    'the caption type scale must restate at the sm container query',
-  )
-  assert.ok(
-    !/@media/.test(css),
-    'Figure sizes with container queries, so it must not reach for viewport media queries',
-  )
-  assert.match(
-    css,
-    /var\(--rs-figure-caption-color, var\(--rs-color-muted,/,
-    'the caption colour keeps the opt-in hook over the token over the literal',
-  )
-  assert.ok(
-    /\.rs-figure--bordered\s+\.rs-figure__media\s*\{[^}]*border:\s*var\(--rs-figure-media-border-width/ms.test(
-      css,
-    ),
-    'only the bordered modifier frames the media',
-  )
-
-  const baseMedia = css.match(/^\s*:global\s+\.rs-figure__media\s*\{([^}]*)\}/m)?.[1] ?? ''
-  assert.ok(
-    baseMedia.length > 0,
-    'the compiled CSS must contain a standalone .rs-figure__media rule',
-  )
-  assert.ok(
-    !/(^|[\s;])border:/.test(baseMedia),
-    'the default variant must not draw a media border at all',
-  )
+  assert.match(css, /max-block-size:\s*var\(--rs-figure-media-max-block-size, 80svh\)/)
+  assert.match(css, /contain:\s*inline-size/)
+  assert.doesNotMatch(css, /@(media|container)|rs-token\(/)
 })
 
 test('Input and Textarea are exported from the barrel, as subpaths, with their prop union types', () => {
@@ -3327,39 +3161,27 @@ test('bind:value round-trips for Textarea in both directions', async () => {
   assert.equal(element.value, 'rewritten by the parent', 'a parent update must reach the element')
 })
 
-test('the invalid state Field derives from its error reaches the Input control', async () => {
+test('aria-invalid written on an Input inside a Field reaches the control styling', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Work email" error="Enter a valid email address.">
-    {#snippet children(control)}
-      <Input {...control} type="email" />
-    {/snippet}
+    `<Field>
+    <Label for="email">Work email</Label>
+    <Input id="email" type="email" aria-invalid="true" aria-describedby="email-error" />
+    <p class="rs-field__error" id="email-error">Enter a valid email address.</p>
   </Field>`,
   )
 
   const element = target.querySelector('input')
-  const errorId = target.querySelector('.rs-field__error').id
-  assert.equal(
-    element.getAttribute('aria-invalid'),
-    'true',
-    'the error must mark the control invalid',
-  )
-  assert.equal(
-    element.getAttribute('aria-describedby'),
-    errorId,
-    'the control must point at the error text',
-  )
-  assert.ok(
-    element.classList.contains('rs-input--invalid'),
-    'the Field error must reach the control styling',
-  )
+  assert.equal(element.getAttribute('aria-invalid'), 'true')
+  assert.equal(element.getAttribute('aria-describedby'), 'email-error')
+  assert.equal(target.querySelector('label').getAttribute('for'), element.id)
+  assert.ok(element.classList.contains('rs-input--invalid'))
 })
 
-test('the invalid state Field derives from its error reaches the Textarea control', async () => {
+test('aria-invalid written on a Textarea inside a Field reaches the control styling', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Release notes" error="Add at least ten characters.">
-    {#snippet children(control)}
-      <Textarea {...control} rows="3" />
-    {/snippet}
+    `<Field>
+    <Label for="notes">Release notes</Label>
+    <Textarea id="notes" rows="3" aria-invalid="true" />
   </Field>`,
   )
 
@@ -3368,75 +3190,23 @@ test('the invalid state Field derives from its error reaches the Textarea contro
   assert.ok(element.classList.contains('rs-textarea--invalid'))
 })
 
-test('a Field without an error leaves its control valid', async () => {
+test('a Field adds nothing to the control it wraps', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Work email" hint="We send deployment alerts here.">
-    {#snippet children(control)}
-      <Input {...control} type="email" />
-    {/snippet}
+    `<Field>
+    <Label for="email">Work email</Label>
+    <Input id="email" type="email" />
   </Field>`,
   )
 
   const element = target.querySelector('input')
-  assert.equal(element.getAttribute('aria-invalid'), null, 'no error must mean no aria-invalid')
+  assert.equal(element.getAttribute('aria-invalid'), null)
+  assert.equal(element.getAttribute('aria-describedby'), null)
+  assert.equal(element.required, false)
+  assert.equal(element.disabled, false)
+  assert.equal(element.parentElement.className, 'rs-field', 'there is no control wrapper')
   assert.ok(!element.classList.contains('rs-input--invalid'))
-  assert.equal(
-    element.getAttribute('aria-describedby'),
-    target.querySelector('.rs-field__hint').id,
-    'the control must still point at the hint',
-  )
 })
 
-test('Field wires the control id to the label and the described-by ids to the control', async () => {
-  const { target } = await mountControlFixture(
-    `<Field label="Workspace" hint="Shown in the dashboard header." error="This name is taken.">
-    {#snippet children(control)}
-      <Input {...control} />
-    {/snippet}
-  </Field>`,
-  )
-
-  const element = target.querySelector('input')
-  const label = target.querySelector('label')
-  assert.equal(label.getAttribute('for'), element.id, 'the label must point at the control id')
-  assert.equal(
-    element.getAttribute('aria-describedby'),
-    `${target.querySelector('.rs-field__hint').id} ${target.querySelector('.rs-field__error').id}`,
-    'both the hint and the error must be described',
-  )
-})
-
-test('a disabled Field disables the control and blocks interaction, while an enabled one stays focusable', async () => {
-  const { window, target } = await mountControlFixture(
-    `<Field label="Region" disabled>
-    {#snippet children(control)}
-      <Input {...control} />
-    {/snippet}
-  </Field>
-  <Field label="Workspace">
-    {#snippet children(control)}
-      <Input {...control} />
-    {/snippet}
-  </Field>`,
-  )
-
-  const [disabled, enabled] = target.querySelectorAll('input')
-  assert.equal(disabled.disabled, true, 'the disabled Field must disable its control')
-
-  disabled.focus()
-  assert.equal(
-    window.document.activeElement.tagName,
-    'BODY',
-    'a disabled control must not take focus, so it cannot receive typed input',
-  )
-
-  enabled.focus()
-  assert.equal(
-    window.document.activeElement.tagName,
-    'INPUT',
-    'precondition: an enabled control takes focus, so the disabled assertion is meaningful',
-  )
-})
 
 test('a standalone disabled control blocks focus while the enabled one stays focusable', async () => {
   const { window, target } = await mountControlFixture(
@@ -3472,17 +3242,6 @@ test('a standalone disabled control blocks focus while the enabled one stays foc
   assert.equal(window.document.activeElement.tagName, 'INPUT')
 })
 
-test('a disabled Field disables a Textarea control too', async () => {
-  const { target } = await mountControlFixture(
-    `<Field label="Frozen transcript" disabled>
-    {#snippet children(control)}
-      <Textarea {...control} rows="2" />
-    {/snippet}
-  </Field>`,
-  )
-
-  assert.equal(target.querySelector('textarea').disabled, true)
-})
 
 test('Input and Textarea styles compile through the shared barrel with container queries', async () => {
   const input = await compileStyleBlock(styleBlockOf('Input'))
@@ -3702,72 +3461,56 @@ test('a multiple Select binds an array of chosen values', async () => {
   assert.equal(target.querySelector('[data-echo]').textContent, 'components,tokens')
 })
 
-test('the invalid state Field derives from its error reaches the Select control itself', async () => {
+test('aria-invalid written on a Select inside a Field lands on the control', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Billing plan" error="Choose a plan before you start the trial.">
-    {#snippet children(control)}
-      <Select {...control} name="plan">
-        <option value="starter">Starter</option>
-      </Select>
-    {/snippet}
+    `<Field>
+    <Label for="plan">Billing plan</Label>
+    <Select id="plan" name="plan" aria-invalid="true" aria-describedby="plan-error">
+      <option value="starter">Starter</option>
+    </Select>
+    <p class="rs-field__error" id="plan-error">Choose a plan before you start the trial.</p>
   </Field>`,
   )
 
   const element = target.querySelector('select')
-  assert.equal(
-    element.getAttribute('aria-invalid'),
-    'true',
-    'the error must mark the control invalid',
-  )
-  assert.equal(
-    element.getAttribute('aria-describedby'),
-    target.querySelector('.rs-field__error').id,
-    'the control must point at the error text',
-  )
+  assert.equal(element.getAttribute('aria-invalid'), 'true')
+  assert.equal(element.getAttribute('aria-describedby'), 'plan-error')
   assert.ok(
     element.classList.contains('rs-select--invalid'),
     'the error state lands on the control, which is the block',
   )
-  assert.equal(
-    target.querySelector('label').getAttribute('for'),
-    element.id,
-    'the label must point at the select',
-  )
+  assert.equal(target.querySelector('label').getAttribute('for'), element.id)
 })
 
-test('a Field without an error leaves its Select control valid and pointed at the hint', async () => {
+test('a Select without aria-invalid stays valid inside a Field', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Team" hint="Controls which runbooks appear in your sidebar.">
-    {#snippet children(control)}
-      <Select {...control}>
-        <option value="platform">Platform</option>
-      </Select>
-    {/snippet}
+    `<Field>
+    <Label for="team">Team</Label>
+    <Select id="team" aria-describedby="team-hint">
+      <option value="platform">Platform</option>
+    </Select>
+    <p class="rs-field__hint" id="team-hint">Controls which runbooks appear in your sidebar.</p>
   </Field>`,
   )
 
   const element = target.querySelector('select')
   assert.equal(element.getAttribute('aria-invalid'), null, 'no error must mean no aria-invalid')
   assert.ok(!element.classList.contains('rs-select--invalid'))
-  assert.equal(element.getAttribute('aria-describedby'), target.querySelector('.rs-field__hint').id)
+  assert.equal(element.getAttribute('aria-describedby'), 'team-hint')
 })
 
-test('a disabled Field disables its Select control while an enabled one stays focusable', async () => {
+test('a disabled Select in a Field blocks focus while an enabled one stays focusable', async () => {
   const { window, target } = await mountControlFixture(
-    `<Field label="Region" disabled>
-    {#snippet children(control)}
-      <Select {...control}><option value="eu">Europe</option></Select>
-    {/snippet}
+    `<Field>
+    <Select disabled aria-label="Region"><option value="eu">Europe</option></Select>
   </Field>
-  <Field label="Workspace">
-    {#snippet children(control)}
-      <Select {...control}><option value="acme">Acme</option></Select>
-    {/snippet}
+  <Field>
+    <Select aria-label="Workspace"><option value="acme">Acme</option></Select>
   </Field>`,
   )
 
   const [disabled, enabled] = target.querySelectorAll('select')
-  assert.equal(disabled.disabled, true, 'the disabled Field must disable its control')
+  assert.equal(disabled.disabled, true, 'the native attribute must reach the control')
 
   if (window.document.activeElement instanceof window.HTMLElement) {
     window.document.activeElement.blur()
@@ -3962,20 +3705,17 @@ test('Fieldset takes the native disabled attribute through attrs and keeps consu
 test('a disabled Fieldset disables every nested control from the control components', async () => {
   const { target } = await mountControlFixture(
     `<Fieldset legend={undefined} disabled>
-    <Field label="Full name">
-      {#snippet children(control)}
-        <Input {...control} value="Ada Lovelace" />
-      {/snippet}
+    <Field>
+      <Label for="name">Full name</Label>
+      <Input id="name" value="Ada Lovelace" />
     </Field>
-    <Field label="Country">
-      {#snippet children(control)}
-        <Select {...control} value="gb"><option value="gb">United Kingdom</option></Select>
-      {/snippet}
+    <Field>
+      <Label for="country">Country</Label>
+      <Select id="country" value="gb"><option value="gb">United Kingdom</option></Select>
     </Field>
-    <Field label="Purchase order">
-      {#snippet children(control)}
-        <Textarea {...control} rows="2" value="PO-4471"></Textarea>
-      {/snippet}
+    <Field>
+      <Label for="order">Purchase order</Label>
+      <Textarea id="order" rows="2" value="PO-4471"></Textarea>
     </Field>
     <button type="button">Remove contact</button>
   </Fieldset>`,
@@ -4005,10 +3745,9 @@ test('a disabled Fieldset disables every nested control from the control compone
 test('an enabled Fieldset leaves its controls operable, and toggling disabled locks and unlocks them', async () => {
   const { target, instance, flushSync } = await mountControlFixture(
     `<Fieldset disabled={locked}>
-    <Field label="Full name">
-      {#snippet children(control)}
-        <Input {...control} value="Ada Lovelace" />
-      {/snippet}
+    <Field>
+      <Label for="name">Full name</Label>
+      <Input id="name" value="Ada Lovelace" />
     </Field>
   </Fieldset>`,
     `let locked = $state(false)
@@ -4416,11 +4155,9 @@ test('Radio paints a dot, and never styles an indeterminate state', async () => 
 test('a Field inline row puts the control and Label side by side and links them', async () => {
   const { target } = await mountControlFixture(
     `<Field inline>
-    {#snippet children()}
-      <Checkbox id="row-summary" name="summary" aria-describedby="row-summary-hint" />
-      <Label for="row-summary">Email me a monthly summary</Label>
-      <p class="rs-field__hint" id="row-summary-hint">We send one email a month.</p>
-    {/snippet}
+    <Checkbox id="row-summary" name="summary" aria-describedby="row-summary-hint" />
+    <Label for="row-summary">Email me a monthly summary</Label>
+    <p class="rs-field__hint" id="row-summary-hint">We send one email a month.</p>
   </Field>`,
   )
 
@@ -4436,23 +4173,15 @@ test('a Field inline row puts the control and Label side by side and links them'
     field,
     'the control is a direct child of the row, so the grid has two columns',
   )
-  assert.ok(
-    !target.querySelector('.rs-field__control'),
-    'an inline Field renders no control wrapper, or the row would have a single cell',
-  )
 })
 
-test('the invalid state Field derives from its error reaches the Checkbox and Radio controls', async () => {
+test('aria-invalid written on a Checkbox or Radio inside a Field reaches the control', async () => {
   const { target } = await mountControlFixture(
-    `<Field label="Terms" error="Accept the terms to continue.">
-    {#snippet children(control)}
-      <Checkbox {...control} name="terms" />
-    {/snippet}
+    `<Field inline>
+    <Checkbox name="terms" aria-label="Terms" aria-invalid="true" />
   </Field>
-  <Field label="Delivery" error="Choose a delivery option.">
-    {#snippet children(control)}
-      <Radio {...control} name="delivery" value="standard" />
-    {/snippet}
+  <Field inline>
+    <Radio name="delivery" value="standard" aria-label="Delivery" aria-invalid="true" />
   </Field>`,
   )
 
@@ -4474,19 +4203,15 @@ test('a disabled Fieldset disables the choice controls while an enabled one stay
     `<Fieldset disabled>
     {#snippet legend()}Gift wrapping{/snippet}
     <Field inline>
-      {#snippet children()}
-        <Radio id="wrap-none" name="wrap" value="none" />
-        <Label for="wrap-none">No wrapping</Label>
-      {/snippet}
+      <Radio id="wrap-none" name="wrap" value="none" />
+      <Label for="wrap-none">No wrapping</Label>
     </Field>
   </Fieldset>
   <Fieldset>
     {#snippet legend()}Delivery{/snippet}
     <Field inline>
-      {#snippet children()}
-        <Radio id="delivery-standard" name="delivery" value="standard" />
-        <Label for="delivery-standard">Standard, 3 to 5 days</Label>
-      {/snippet}
+      <Radio id="delivery-standard" name="delivery" value="standard" />
+      <Label for="delivery-standard">Standard, 3 to 5 days</Label>
     </Field>
   </Fieldset>`,
   )
@@ -4524,10 +4249,8 @@ test('indeterminate is set only from the consumer script, never rendered by the 
 
   const { target, flushSync } = await mountControlFixture(
     `<Field inline>
-    {#snippet children()}
-      <Checkbox id="notify-all" name="notify" value="all" />
-      <Label for="notify-all">All topics</Label>
-    {/snippet}
+    <Checkbox id="notify-all" name="notify" value="all" />
+    <Label for="notify-all">All topics</Label>
   </Field>`,
   )
 
@@ -5174,10 +4897,10 @@ test('FileInput keeps the platform text when a selection is replaced without bei
 
 test('a FileInput error comes from aria-invalid and a disabled one keeps its text', async () => {
   const { window, target, flushSync } = await mountControlFixture(
-    `<Field label="Signing certificate" error="Add a .pem certificate to sign the build.">
-    {#snippet children(control)}
-      <FileInput {...control} accept=".pem" />
-    {/snippet}
+    `<Field>
+    <Label for="certificate">Signing certificate</Label>
+    <FileInput id="certificate" accept=".pem" aria-invalid="true" aria-describedby="certificate-error" />
+    <p class="rs-field__error" id="certificate-error">Add a .pem certificate to sign the build.</p>
   </Field>
   <FileInput id="artifact" name="artifact" aria-label="Build artifact" disabled />`,
   )
@@ -5192,7 +4915,7 @@ test('a FileInput error comes from aria-invalid and a disabled one keeps its tex
   )
   assert.ok(
     certificate.classList.contains('rs-file-input--invalid'),
-    'the error modifier follows the attribute Field set',
+    'the error modifier follows the attribute',
   )
 
   assert.equal(artifact.disabled, true, 'disabled is the native attribute')

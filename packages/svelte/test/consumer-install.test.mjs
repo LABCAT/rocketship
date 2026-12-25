@@ -46,6 +46,7 @@ const componentSubpaths = [
   'Stack',
   'Table',
   'Textarea',
+  'Tooltip',
   'Typography',
 ]
 
@@ -193,9 +194,12 @@ test('each published component compiles and server-renders its BEM block class',
     Checkbox: 'rs-checkbox',
     Container: 'rs-container',
     Dialog: 'rs-dialog',
+    Field: 'rs-field',
     Fieldset: 'rs-fieldset',
     FileInput: 'rs-file-input',
+    Figure: 'rs-figure',
     Grid: 'rs-grid',
+    Label: 'rs-label',
     Menu: 'rs-menu',
     Popover: 'rs-popover',
     Radio: 'rs-radio',
@@ -205,6 +209,7 @@ test('each published component compiles and server-renders its BEM block class',
     Select: 'rs-select',
     Stack: 'rs-stack',
     Table: 'rs-table',
+    Tooltip: 'rs-tooltip',
     Typography: 'rs-typography',
   }
 

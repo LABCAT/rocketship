@@ -13,13 +13,13 @@ const attributes = [
     type: '2 | 3 | 4',
     default: '2',
     description:
-      'Columns at the widest step. Every grid has two from 500px; three or four start at 700px.',
+      'How many columns the grid has from 700px wide. Below that, it has two from 500px and one on smaller screens.',
   },
   {
     name: 'as',
     type: "'div' | 'ul' | 'ol'",
     default: "'div'",
-    description: 'The root element. A list keeps its list semantics; each child is an <li>.',
+    description: 'The root element. Use ul or ol for a list, and make each child an <li>.',
   },
   { name: 'class', type: 'string', default: '—', description: 'Added to the root element.' },
 ]
@@ -32,9 +32,9 @@ const hooks = [{ name: '--rs-grid-gap', default: '--rs-space-4' }]
     <Typography as="article">
       <h1>Grid</h1>
       <p>
-        A grid lays items out in equal columns: one, then two from 500px, then three or four from
-        700px. It measures its container, not the screen, so place it inside a Container; with no
-        container around it, it stays one column.
+        A grid lays out cards or other content in equal columns: one on small screens, two from
+        500px wide, and three or four from 700px. It goes by the width of its container, not the
+        screen, so put it inside the Container component. Without one, it stays at one column.
       </p>
     </Typography>
 

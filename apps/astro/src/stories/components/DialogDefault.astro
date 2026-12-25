@@ -1,30 +1,171 @@
 ---
-import Button from '@labcat2020/rocketship/components/Button'
 import Container from '@labcat2020/rocketship/components/Container'
-import Dialog from '@labcat2020/rocketship/components/Dialog'
+import Scroll from '@labcat2020/rocketship/components/Scroll'
+import Stack from '@labcat2020/rocketship/components/Stack'
+import Table from '@labcat2020/rocketship/components/Table'
+import Typography from '@labcat2020/rocketship/components/Typography'
+import DialogDefaultExample from './DialogDefaultExample.astro'
+import exampleSource from './DialogDefaultExample.astro?raw'
+
+const attributes = [
+  {
+    name: 'role',
+    type: "'alertdialog'",
+    default: '—',
+    description:
+      'Set it to alertdialog for a confirmation, like “Delete this project?”. Leave it off for any other dialog.',
+  },
+  { name: 'class', type: 'string', default: '—', description: 'Added to the <dialog>.' },
+]
+
+const classes = [
+  {
+    name: 'rs-dialog__title',
+    description: 'The heading. Set the dialog’s aria-labelledby to its id.',
+  },
+  {
+    name: 'rs-dialog__description',
+    description: 'Body text. Set the dialog’s aria-describedby to its id.',
+  },
+  {
+    name: 'rs-dialog__actions',
+    description: 'A row of buttons aligned to the end, usually on the <form method="dialog">.',
+  },
+  {
+    name: 'rs-dialog__close',
+    description:
+      'An empty <button> that shows an X in the corner. Add an aria-label, command="close" and commandfor.',
+  },
+]
+
+const hooks = [
+  { name: '--rs-dialog-inline-size', default: '560px' },
+  { name: '--rs-dialog-bg', default: '--rs-color-surface' },
+  { name: '--rs-dialog-backdrop', default: '--rs-color-backdrop' },
+  { name: '--rs-dialog-border-width', default: '--rs-border-width-sm' },
+  { name: '--rs-dialog-border-color', default: '--rs-color-border' },
+  { name: '--rs-dialog-border-radius', default: '--rs-radius-md' },
+  { name: '--rs-dialog-padding', default: '--rs-space-6' },
+  { name: '--rs-dialog-gap', default: '--rs-space-4' },
+  { name: '--rs-dialog-title-font-size', default: '--rs-font-size-lg' },
+  { name: '--rs-dialog-title-font-weight', default: '--rs-font-weight-semibold' },
+  { name: '--rs-dialog-close-color', default: '--rs-color-muted' },
+  { name: '--rs-dialog-actions-gap', default: '--rs-space-3' },
+  { name: '--rs-dialog-transition-duration', default: '--rs-transition-fast' },
+]
 ---
 
 <Container size="content" padded>
-  <Button command="show-modal" commandfor="delete-project">Delete project</Button>
-  <Dialog
-    id="delete-project"
-    role="alertdialog"
-    aria-labelledby="delete-project-title"
-    aria-describedby="delete-project-description"
-  >
-    <h2 class="rs-dialog__title" id="delete-project-title">Delete Apollo?</h2>
-    <p class="rs-dialog__description" id="delete-project-description">
-      Its 214 builds, 3 environments and deployment history go with it. This cannot be undone.
-    </p>
-    <form class="rs-dialog__actions" method="dialog">
-      <Button type="submit" variant="secondary" value="cancel">Cancel</Button>
-      <Button type="submit" value="delete">Delete project</Button>
-    </form>
-    <button
-      class="rs-dialog__close"
-      type="button"
-      command="close"
-      commandfor="delete-project"
-      aria-label="Close"></button>
-  </Dialog>
+  <Stack gap="large">
+    <Typography as="article">
+      <h1>Dialog</h1>
+      <p>
+        A dialog is a panel that opens over the page and blocks the rest of it until it’s closed.
+        It’s built on the browser’s own <code>&lt;dialog&gt;</code> element, so focus moves into it and
+        pressing Escape closes it, without you writing any JavaScript.
+      </p>
+      <p>
+        To open the dialog from a button, add <code>command="show-modal"</code> and{' '}
+        <code>commandfor="your-dialog-id"</code> to that button. To close it, put its buttons inside a{
+          ' '
+        }
+        <code>&lt;form method="dialog"&gt;</code>. Clicking any of them closes the dialog.
+      </p>
+      <p>
+        It’s best to put the Cancel button first, because the browser focuses the first button when
+        the dialog opens. That way, if someone presses Enter on a “Delete this project?” dialog
+        without reading it, they cancel instead of deleting.
+      </p>
+    </Typography>
+
+    <DialogDefaultExample />
+
+    <Typography as="article">
+      <h2 id="usage-heading">Usage</h2>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-labelledby="usage-heading"><code>{exampleSource}</code></pre>
+    </Typography>
+
+    <Scroll tabindex="0" role="region" aria-labelledby="props-caption"
+      ><Table
+        ><span slot="caption" id="props-caption">Props and attributes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Name</th>
+            <th class="rs-table__column-header" scope="col">Type</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            attributes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.type}</code>
+                </td>
+                <td class="rs-table__cell">{row.default}</td>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="classes-caption"
+      ><Table
+        ><span slot="caption" id="classes-caption">Element classes</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Class</th>
+            <th class="rs-table__column-header" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            classes.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">{row.description}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+
+    <Scroll tabindex="0" role="region" aria-labelledby="hooks-caption"
+      ><Table
+        ><span slot="caption" id="hooks-caption">CSS hooks</span>
+        <thead>
+          <tr>
+            <th class="rs-table__column-header" scope="col">Property</th>
+            <th class="rs-table__column-header" scope="col">Default</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            hooks.map((row) => (
+              <tr class="rs-table__body-row">
+                <th class="rs-table__row-header" scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td class="rs-table__cell">
+                  <code>{row.default}</code>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </Table></Scroll
+    >
+  </Stack>
 </Container>

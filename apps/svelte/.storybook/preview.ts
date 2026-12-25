@@ -57,6 +57,7 @@ export default {
             'Dialog',
             'Menu',
             'Popover',
+            'Tooltip',
           ],
         ],
       },

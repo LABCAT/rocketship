@@ -1,35 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/svelte'
-import ContainerExample from './components/ContainerExample.svelte'
+import ContainerDefault from './components/ContainerDefault.svelte'
 
 const meta = {
   title: 'Base/Container',
-  component: ContainerExample,
+  component: ContainerDefault,
   parameters: {
     a11y: { disable: false },
   },
-  argTypes: {
-    size: {
-      control: 'select',
-      options: ['default', 'content', 'wide', 'full'],
-    },
-  },
-} satisfies Meta<typeof ContainerExample>
+} satisfies Meta<typeof ContainerDefault>
 
 export default meta
-type Story = StoryObj<typeof ContainerExample>
+type Story = StoryObj<typeof meta>
 
-export const Default: Story = {
-  args: { size: 'default' },
-}
-
-export const Full: Story = {
-  args: { size: 'full' },
-}
-
-export const Wide: Story = {
-  args: { size: 'wide' },
-}
-
-export const Content: Story = {
-  args: { size: 'content' },
-}
+export const Default: Story = {}

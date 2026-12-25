@@ -44,6 +44,7 @@
     "./components/Stack": "./src/components/Stack.svelte",
     "./components/Table": "./src/components/Table.svelte",
     "./components/Textarea": "./src/components/Textarea.svelte",
+    "./components/Tooltip": "./src/components/Tooltip.svelte",
     "./components/Typography": "./src/components/Typography.svelte"
   },
   "files": [

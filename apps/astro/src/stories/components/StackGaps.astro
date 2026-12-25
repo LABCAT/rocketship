@@ -7,22 +7,38 @@ const gaps = [
   {
     gap: 'small' as const,
     title: 'Small gap',
-    lines: ['8px between items.', 'For tightly related content.', 'A label and its value, or a list of links.'],
+    lines: [
+      '8px between elements.',
+      'For tightly related content.',
+      'A label and its value, or a list of links.',
+    ],
   },
   {
     gap: 'medium' as const,
     title: 'Medium gap (default)',
-    lines: ['16px between items.', 'For most groups of components.', 'Cards in a column, or the fields of a form.'],
+    lines: [
+      '16px between elements.',
+      'For most groups of components.',
+      'Cards in a column, or the fields of a form.',
+    ],
   },
   {
     gap: 'large' as const,
     title: 'Large gap',
-    lines: ['24px between items.', 'For separate sections.', 'Distinct groups that need room to breathe.'],
+    lines: [
+      '24px between elements.',
+      'For separate sections.',
+      'Groups of content that need more room.',
+    ],
   },
   {
     gap: 'xlarge' as const,
     title: 'Extra large gap',
-    lines: ['40px between items.', 'For groups made of spaced parts.', 'Consecutive fieldsets in a form.'],
+    lines: [
+      '40px between elements.',
+      'For groups that have their own spacing inside.',
+      'Fieldsets one after another in a form.',
+    ],
   },
 ]
 ---

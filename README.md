@@ -1,4 +1,9 @@
-# Rocketship
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/astro/src/stories/assets/logo-dark.svg" />
+    <img src="apps/astro/src/stories/assets/logo-light.svg" alt="Rocketship" width="414" height="64" />
+  </picture>
+</h1>
 
 Rocketship is a CSS-first component library for Astro and Svelte.
 

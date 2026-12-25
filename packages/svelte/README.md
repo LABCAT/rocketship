@@ -27,6 +27,7 @@ Components are either copy-style ports of their Astro originals, or Svelte-first
 | `Popover`    | `@labcat2020/rocketship-svelte/components/Popover`    | `Popover.astro`    |
 | `Tooltip`    | `@labcat2020/rocketship-svelte/components/Tooltip`    | `Tooltip.astro`    |
 | `Dialog`     | `@labcat2020/rocketship-svelte/components/Dialog`     | `Dialog.astro`     |
+| `Menu`       | `@labcat2020/rocketship-svelte/components/Menu`       | — (Svelte-first)   |
 | `Figure`     | `@labcat2020/rocketship-svelte/components/Figure`     | `Figure.astro`     |
 | `Fieldset`   | `@labcat2020/rocketship-svelte/components/Fieldset`   | `Fieldset.astro`   |
 | `Checkbox`   | `@labcat2020/rocketship-svelte/components/Checkbox`   | `Checkbox.astro`   |
@@ -76,6 +77,7 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Popover`    | `children` snippet, `class`                                                                                                                         |
 | `Tooltip`    | `children` snippet, `class`                                                                                                                         |
 | `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
+| `Menu`       | `trigger` snippet, `children` snippet, `button` (the button’s attributes), `class` and other attributes (menu panel)                                |
 | `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
 | `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
@@ -245,6 +247,22 @@ CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it
   </form>
 </Dialog>
 ```
+
+### `Menu`
+
+`Menu` is a `Button` that opens a `Popover` with `role="menu"`, following the WAI-ARIA menu button pattern. It is Svelte-first and provisional. Write the items yourself in the `children` snippet: links and buttons with `class="rs-menu__item"`, `role="menuitem"` and `tabindex="-1"`. The `trigger` snippet is the button's content, and `button` takes the button's attributes (`variant`, `size`, `disabled`, `aria-label`, `onclick` and the rest). `class` and other attributes land on the menu panel.
+
+```svelte
+<Menu button={{ variant: 'secondary' }}>
+  {#snippet trigger()}Your account{/snippet}
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="/treehouses">My treehouses</a>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button" onclick={logOut}>
+    Log out
+  </button>
+</Menu>
+```
+
+Opening moves focus to the first item. The up and down arrows move between items and wrap, Home and End jump to the ends, and Tab closes the menu. Escape, a click outside or choosing an item closes it and returns focus to the button, unless you clicked something else that takes focus. Items with `aria-disabled="true"` are skipped by the arrow keys, Home and End and opening, and a click, Enter or Space on them is prevented and leaves the menu open. The menu is named by its button, so an icon button needs an `aria-label`. Opening with a click works before hydration; the keyboard behaviour needs the script.
 
 ### `Select`
 

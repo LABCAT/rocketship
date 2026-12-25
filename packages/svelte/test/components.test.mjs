@@ -2461,6 +2461,426 @@ test('Dialog styles match the Astro rule block', async () => {
   assert.match(css, /prefers-reduced-motion: reduce/)
 })
 
+/**
+ * jsdom has no Popover API, so this stands in for the three things Menu relies on: showPopover,
+ * hidePopover and a `popovertarget` button, each followed by an async `toggle` event. Light dismiss
+ * is the browser's, so the tests play it by hand: move focus, then hide.
+ */
+const installPopoverStandIn = (window) => {
+  if (window.HTMLElement.prototype.showPopover) return
+  const openPopovers = new WeakSet()
+  const setOpen = (element, open) => {
+    if (openPopovers.has(element) === open) return
+    openPopovers[open ? 'add' : 'delete'](element)
+    // jsdom hides `[popover]` and will not focus into it, as a browser does while closed.
+    element.style.display = open ? 'flex' : ''
+    const event = new window.Event('toggle')
+    event.newState = open ? 'open' : 'closed'
+    setTimeout(() => element.dispatchEvent(event))
+  }
+  window.HTMLElement.prototype.showPopover = function showPopover() {
+    setOpen(this, true)
+  }
+  window.HTMLElement.prototype.hidePopover = function hidePopover() {
+    setOpen(this, false)
+  }
+  window.document.addEventListener('click', (event) => {
+    const button = event.target.closest('button[popovertarget]')
+    if (!button || event.defaultPrevented) return
+    const popover = window.document.getElementById(button.getAttribute('popovertarget'))
+    setOpen(popover, !openPopovers.has(popover))
+  })
+}
+
+/** Mounts Menus in the DOM and returns what a person can do with them. */
+const mountMenu = async (t, markup, script = '') => {
+  const { window } = ensureClientDom()
+  installPopoverStandIn(window)
+  for (const name of ['Button', 'Popover', 'Menu']) {
+    await writeClientComponent(name, loadComponentSource(name), { stable: true })
+  }
+  const Fixture = await loadFixtureComponent(
+    `MenuFixture-${randomUUID()}`,
+    `<script lang="ts">
+  import Menu from './Menu.svelte'
+  ${script}
+</script>
+${markup}`,
+  )
+
+  const target = window.document.createElement('div')
+  window.document.body.appendChild(target)
+  const instance = mount(Fixture, { target })
+  await tick()
+  // Unmounted and removed, so no later test inherits its focus.
+  t.after(async () => {
+    await unmount(instance)
+    target.remove()
+  })
+
+  /** Lets the queued toggle event and the state it sets reach the DOM. */
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve))
+    await tick()
+  }
+  const press = async (key, init = {}) => {
+    const event = new window.KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
+    window.document.activeElement.dispatchEvent(event)
+    await settle()
+    return event
+  }
+  const button = () => target.querySelector('button[popovertarget]')
+  /** A click the way a mouse makes it: the button takes focus, then activates. */
+  const open = async () => {
+    button().focus()
+    button().click()
+    await settle()
+  }
+  const focused = () => window.document.activeElement.textContent.trim()
+
+  return { window, target, instance, settle, press, button, open, focused }
+}
+
+const menuItems = `
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#treehouses">My treehouses</a>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button" disabled>Archive</button>
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#home">Back to Metal Monkey home</a>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
+    onclick={() => chosen.push('log out')}>Log out</button>`
+
+const menuScript = `export const chosen: string[] = []`
+
+const accountMenu = (t) =>
+  mountMenu(
+    t,
+    `<Menu>{#snippet trigger()}Your account{/snippet}${menuItems}</Menu><p>Text</p><input />`,
+    menuScript,
+  )
+
+test('Menu server-renders a button wired to a closed, named menu, with no DOM to touch', async (t) => {
+  const Fixture = await loadInline(`<script lang="ts">
+  import Menu from './Menu.svelte'
+</script>
+<Menu class="site-menu" data-region="nav" button={{ 'aria-label': 'Site menu', variant: 'ghost' }} />
+<Menu />`)
+  const { window, document } = globalThis
+  let markup
+  try {
+    delete globalThis.window
+    delete globalThis.document
+    markup = renderMarkup(Fixture)
+  } finally {
+    Object.assign(globalThis, { window, document })
+  }
+
+  const [button, other] = markup.match(/<button\b[^>]*>/g)
+  const [panel, otherPanel] = markup.match(/<div\b[^>]*>/g)
+  const attribute = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1]
+
+  assert.equal(attribute(button, 'aria-haspopup'), 'menu')
+  assert.equal(attribute(button, 'aria-expanded'), 'false')
+  assert.equal(attribute(button, 'type'), 'button')
+  assert.equal(attribute(button, 'aria-label'), 'Site menu')
+  assert.match(button, /rs-button--ghost/)
+  assert.equal(attribute(button, 'popovertarget'), attribute(panel, 'id'))
+  assert.equal(attribute(panel, 'role'), 'menu')
+  assert.equal(attribute(panel, 'popover'), 'auto')
+  assert.equal(attribute(panel, 'aria-labelledby'), attribute(button, 'id'))
+  assert.equal(attribute(panel, 'data-region'), 'nav')
+  assert.equal(attribute(panel, 'class'), 'rs-popover rs-menu site-menu')
+  assert.notEqual(attribute(panel, 'id'), attribute(otherPanel, 'id'), 'menus never share an id')
+  assert.notEqual(attribute(button, 'id'), attribute(other, 'id'))
+})
+
+test('Menu opens on its first item, keeps aria-expanded current and closes from the button', async (t) => {
+  const { button, open, settle, focused } = await accountMenu(t)
+
+  await open()
+  assert.equal(button().getAttribute('aria-expanded'), 'true')
+  assert.equal(focused(), 'My treehouses')
+
+  button().focus()
+  button().click()
+  await settle()
+  assert.equal(button().getAttribute('aria-expanded'), 'false')
+})
+
+test('Menu arrow keys move and wrap, skipping disabled items, and Home and End jump', async (t) => {
+  const { open, press, focused } = await accountMenu(t)
+  await open()
+
+  const order = []
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'Home', 'End']) {
+    const event = await press(key)
+    assert.ok(event.defaultPrevented, `${key} must not scroll the page`)
+    order.push(focused())
+  }
+
+  assert.deepEqual(order, [
+    'Back to Metal Monkey home',
+    'Log out',
+    'My treehouses',
+    'Log out',
+    'My treehouses',
+    'Log out',
+  ])
+})
+
+test('Menu button: ArrowDown opens on the first item and ArrowUp on the last', async (t) => {
+  const { button, press, focused } = await accountMenu(t)
+
+  for (const [key, expected] of [
+    ['ArrowUp', 'Log out'],
+    ['ArrowDown', 'My treehouses'],
+  ]) {
+    button().focus()
+    await press(key)
+    assert.equal(button().getAttribute('aria-expanded'), 'true')
+    assert.equal(focused(), expected)
+    await press('Escape')
+  }
+})
+
+test('Menu button ignores arrow keys held with Alt, Ctrl or Meta', async (t) => {
+  const { button, press } = await accountMenu(t)
+
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      button().focus()
+      const event = await press(key, { [modifier]: true })
+      assert.equal(event.defaultPrevented, false, `${modifier} ${key} is not consumed`)
+      assert.equal(button().getAttribute('aria-expanded'), 'false', `${modifier} ${key} stays closed`)
+    }
+  }
+})
+
+test('Menu skips aria-disabled items and never follows or activates them', async (t) => {
+  const { window, target, instance, button, open, press, focused, settle } = await mountMenu(
+    t,
+    `<Menu onclickcapture={() => captures.push('capture')}>{#snippet trigger()}Account{/snippet}
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#archive"
+    aria-disabled="true" onclick={() => chosen.push('archive')}>Archive</a>
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#home"
+    onclick={() => chosen.push('home')}>Home</a>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
+    aria-disabled="true" onclick={() => chosen.push('delete')}>Delete</button>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
+    onclick={() => chosen.push('logout')}>Log out</button>
+</Menu>`,
+    `${menuScript}\nexport const captures: string[] = []`,
+  )
+
+  await open()
+  assert.equal(focused(), 'Home', 'opening skips the leading aria-disabled link')
+  for (const [key, expected] of [
+    ['ArrowDown', 'Log out'],
+    ['ArrowDown', 'Home'],
+    ['ArrowUp', 'Log out'],
+    ['End', 'Log out'],
+    ['Home', 'Home'],
+  ]) {
+    await press(key)
+    assert.equal(focused(), expected, `${key} skips aria-disabled items`)
+  }
+
+  const disabledLink = target.querySelector('a[aria-disabled="true"]')
+  const disabledButton = target.querySelector('button[role="menuitem"][aria-disabled="true"]')
+  for (const item of [disabledLink, disabledButton]) {
+    item.focus()
+    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
+    item.dispatchEvent(click)
+    await settle()
+    assert.ok(click.defaultPrevented, `${item.textContent} click is prevented`)
+    assert.equal(button().getAttribute('aria-expanded'), 'true', `${item.textContent} keeps it open`)
+    assert.deepEqual(instance.chosen, [], `${item.textContent} does not run its own handler`)
+  }
+  assert.equal(instance.captures.length, 2, "a consumer's onclickcapture still runs")
+
+  let followed = 0
+  disabledLink.addEventListener('click', () => (followed += 1))
+  disabledLink.focus()
+  const space = await press(' ')
+  assert.equal(button().getAttribute('aria-expanded'), 'true', 'Space keeps the menu open')
+  assert.equal(followed, 0, 'Space does not follow the aria-disabled link')
+  assert.equal(space.defaultPrevented, true, 'Space on the aria-disabled link does not scroll')
+  assert.equal(window.document.activeElement, disabledLink)
+  assert.deepEqual(instance.chosen, [])
+
+  target.querySelector('a[href="#home"]').focus()
+  await press(' ')
+  assert.equal(button().getAttribute('aria-expanded'), 'false', 'Space still follows a normal link')
+  assert.deepEqual(instance.chosen, ['home'])
+})
+
+test('Menu Escape and Tab close it from the button, and only Escape is consumed', async (t) => {
+  const { window, button, open, press } = await accountMenu(t)
+
+  for (const [key, consumed] of [
+    ['Escape', true],
+    ['Tab', false],
+  ]) {
+    await open()
+    const event = await press(key)
+    assert.equal(event.defaultPrevented, consumed, `${key} default action`)
+    assert.equal(button().getAttribute('aria-expanded'), 'false')
+    assert.equal(window.document.activeElement, button(), `${key} leaves from the button`)
+  }
+})
+
+test('Menu choosing an item runs its handler, closes the menu and returns focus', async (t) => {
+  const { window, target, instance, button, open, settle } = await accountMenu(t)
+
+  for (const item of target.querySelectorAll('[role="menuitem"]:not(:disabled)')) {
+    await open()
+    item.focus()
+    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
+    item.dispatchEvent(click)
+    await settle()
+    assert.equal(button().getAttribute('aria-expanded'), 'false', `${item.textContent} closes`)
+    assert.equal(click.defaultPrevented, false, 'a link still navigates')
+    assert.equal(window.document.activeElement, button())
+  }
+  assert.deepEqual(instance.chosen, ['log out'])
+})
+
+test('Menu Space follows a link item, which the browser would only scroll', async (t) => {
+  const { window, open, press, button } = await accountMenu(t)
+  await open()
+  let followed = 0
+  window.document.activeElement.addEventListener('click', () => (followed += 1))
+
+  const event = await press(' ')
+
+  assert.ok(event.defaultPrevented)
+  assert.equal(followed, 1)
+  assert.equal(button().getAttribute('aria-expanded'), 'false')
+})
+
+test('Menu dismissed from outside returns focus to the button unless something else took it', async (t) => {
+  const { window, target, button, open, settle } = await accountMenu(t)
+  const panel = target.querySelector('[role="menu"]')
+  const input = target.querySelector('input')
+
+  await open()
+  window.document.activeElement.blur()
+  panel.hidePopover()
+  await settle()
+  assert.equal(window.document.activeElement, button(), 'a click on plain text')
+
+  await open()
+  input.focus()
+  panel.hidePopover()
+  await settle()
+  assert.equal(window.document.activeElement, input, 'a click on a field keeps its focus')
+
+  await open()
+  target.tabIndex = -1
+  target.focus()
+  panel.hidePopover()
+  await settle()
+  assert.equal(window.document.activeElement, button(), 'a skip-link target around the menu')
+})
+
+test('Menu runs the consumer handlers, and a prevented key is left to the consumer', async (t) => {
+  const { instance, button, press, focused, settle } = await mountMenu(
+    t,
+    `<Menu
+  button={{ onclick: () => seen.push('button click'), onkeydown: () => seen.push('button key') }}
+  onclick={() => seen.push('menu click')}
+  onkeydown={(event) => { seen.push('menu key'); if (event.key === 'Escape') event.preventDefault() }}
+  ontoggle={(event) => seen.push(event.newState)}
+>
+  <button class="rs-menu__item" role="menuitem" type="button">Log out</button>
+</Menu>`,
+    `export const seen: string[] = []`,
+  )
+
+  button().focus()
+  await press('ArrowDown')
+  await press('Escape')
+  assert.equal(button().getAttribute('aria-expanded'), 'true', 'the consumer kept it open')
+  document.activeElement.click()
+  await settle()
+
+  assert.equal(focused(), '')
+  assert.deepEqual(instance.seen, [
+    'button key',
+    'button click',
+    'open',
+    'menu key',
+    'menu click',
+    'closed',
+  ])
+})
+
+test('Menu with no items or one item opens, takes every key and closes without throwing', async (t) => {
+  for (const [items, expected] of [
+    ['', ''],
+    ['<button class="rs-menu__item" role="menuitem" type="button">Log out</button>', 'Log out'],
+  ]) {
+    const { window, target, button, open, press, focused } = await mountMenu(
+      t,
+      `<Menu>${items}</Menu>`,
+    )
+    const errors = []
+    window.addEventListener('error', (event) => errors.push(event.message))
+    const home = () => (items ? focused() : window.document.activeElement.getAttribute('role'))
+
+    await open()
+    assert.equal(home(), expected || 'menu')
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      await press(key)
+      assert.equal(home(), expected || 'menu', key)
+    }
+    await press('Escape')
+    assert.equal(window.document.activeElement, button())
+    assert.equal(target.querySelector('button').getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(errors, [])
+  }
+})
+
+test('Menu survives a consumer removing it from an item handler', async (t) => {
+  const { window, target, open, settle } = await mountMenu(
+    t,
+    `{#if shown}
+  <Menu>
+    <button class="rs-menu__item" role="menuitem" type="button"
+      onclick={() => flushSync(() => (shown = false))}>Log out</button>
+  </Menu>
+{/if}`,
+    `import { flushSync } from 'svelte'
+  let shown = $state(true)`,
+  )
+  const errors = []
+  window.addEventListener('error', (event) => errors.push(event.message))
+
+  await open()
+  window.document.activeElement.click()
+  await settle()
+
+  assert.equal(target.querySelector('[role="menu"]'), null)
+  assert.deepEqual(errors, [])
+})
+
+test('Menu is exported from the barrel and as a subpath, and styles its items', async (t) => {
+  const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
+  const barrel = readFileSync(join(packageRoot, 'src', 'index.ts'), 'utf8')
+  assert.equal(pkg.exports['./components/Menu'], './src/components/Menu.svelte')
+  assert.match(barrel, /export \{ default as Menu \} from '\.\/components\/Menu\.svelte'/)
+  assert.match(barrel, /export type \* from '\.\/components\/Menu\.svelte'/)
+  assert.match(loadComponentSource('Menu'), /export type MenuProps = \{/)
+
+  const css = await compileStyleBlock(styleBlockOf('Menu'))
+  assert.match(css, /\.rs-menu\s*\{/)
+  assert.match(css, /\.rs-menu__item:focus-visible\s*\{\s*outline:/)
+  assert.doesNotMatch(css, /position|z-index/, 'positioning and the top layer are Popover’s')
+})
+
 test('the README Astro-original column matches what is actually on disk', () => {
   const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8')
   const astroDir = join(repoRoot, 'packages', 'base', 'src', 'components')

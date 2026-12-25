@@ -55,6 +55,7 @@ export default {
             'Disclosure',
             ['Default', 'Accordion'],
             'Dialog',
+            'Menu',
             'Popover',
             'Tooltip',
           ],

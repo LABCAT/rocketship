@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/svelte'
-import RadioGroupStates from './components/RadioGroupStates.svelte'
+import RadioGroupDefault from './components/RadioGroupDefault.svelte'
 import '@labcat2020/rocketship/styles'
 
 const meta = {
   title: 'Forms/Radio Group',
-  component: RadioGroupStates,
+  component: RadioGroupDefault,
   parameters: {
     a11y: { disable: false },
   },
-} satisfies Meta<typeof RadioGroupStates>
+} satisfies Meta<typeof RadioGroupDefault>
 
 export default meta
-type Story = StoryObj<typeof RadioGroupStates>
+type Story = StoryObj<typeof meta>
 
-export const States: Story = {}
+export const Default: Story = {}

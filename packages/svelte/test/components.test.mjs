@@ -599,6 +599,11 @@ test('Container styles compile through the shared barrel and keep every Astro se
     /\.rs-container--flush\s*\{\s*--rs-container-inset-inline:\s*0px;?\s*\}/,
     'flush reassigns the inline inset, so the side safe areas still apply',
   )
+  assert.match(
+    css,
+    /\bborder-box\b/,
+    'Container opts into border-box so padding does not overflow its parent',
+  )
 })
 
 test('Typography styles compile through the shared barrel and keep the Astro element rules', async () => {

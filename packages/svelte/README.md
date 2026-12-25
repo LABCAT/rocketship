@@ -13,10 +13,10 @@ See all the components in [Storybook](https://rocketship3030.pages.dev).
 
 ```bash
 pnpm add @labcat2020/rocketship-svelte @labcat2020/rocketship
-pnpm add -D sass svelte vite @sveltejs/vite-plugin-svelte
+pnpm add -D sass
 ```
 
-The components and styles are SCSS, so `sass` compiles them. The Svelte package shares its tokens and mixins with `@labcat2020/rocketship`.
+The components are written in SCSS, so your app needs `sass`.
 
 ## Usage
 
@@ -50,7 +50,7 @@ mount(App, { target: document.getElementById('app')! })
 
 ## Theming
 
-Light and dark mode follow the OS setting. Import the default theme once (the styles import above), or leave it out and add `:root { color-scheme: light dark; }` to your own CSS. To change the theme, set `--rs-*` variables on `:root`:
+Light and dark mode follow the user's OS setting. To change the theme, set `--rs-*` variables in your own CSS:
 
 ```css
 :root {
@@ -58,13 +58,3 @@ Light and dark mode follow the OS setting. Import the default theme once (the st
   color-scheme: dark; /* always use dark mode */
 }
 ```
-
-To change one component, set one of its hooks on its class:
-
-```css
-.rs-button {
-  --rs-button-border-radius: var(--rs-radius-sm);
-}
-```
-
-More themes are planned.

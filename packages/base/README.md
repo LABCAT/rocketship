@@ -34,9 +34,14 @@ import Button from '@labcat2020/rocketship/components/Button'
 
 Light and dark mode follow the user's OS setting. To change the theme, set `--rs-*` variables in your own CSS:
 
+The four accent variables go together, so change all of them:
+
 ```css
 :root {
-  --rs-color-accent: #e4572e; /* change any --rs-* variable */
+  --rs-color-accent: #2ec4b6;
+  --rs-color-accent-contrast: light-dark(#131a2f, #060b18); /* text on the accent */
+  --rs-color-accent-hover: #5fd4c9;
+  --rs-color-accent-text: light-dark(#0f7a70, #2ec4b6); /* accent used as text */
   color-scheme: dark; /* always use dark mode */
 }
 ```

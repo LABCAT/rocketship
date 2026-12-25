@@ -284,7 +284,7 @@ After:
 
 Button, Card, Disclosure, Field, Figure, Input, Label, Table and Textarea now use your page's font. They no longer make their text or controls bigger in wide containers. Check their spacing and colours.
 
-Field and Figure are no longer size containers. Your own `@container` rules inside them now measure an outer container.
+Container, Field and Figure no longer set `container-name: rs-component`, so your own `@container rs-component` rules stop matching them. Field and Figure are also no longer size containers, so other `@container` rules inside them now measure an outer container.
 
 ### New
 

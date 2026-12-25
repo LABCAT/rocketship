@@ -13,6 +13,11 @@ pnpm add -D sass`
 
 export default { preprocess: vitePreprocess() }`
 
+  const svelteKitConfigCode = `import { sveltekit } from '@sveltejs/kit/vite'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
+
+export default { plugins: [sveltekit({ preprocess: vitePreprocess() })] }`
+
   const usageCode = `<script lang="ts">
   import '@labcat2020/rocketship/styles'
   import Button from '@labcat2020/rocketship-svelte/components/Button'
@@ -58,6 +63,17 @@ export default { preprocess: vitePreprocess() }`
     <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <pre tabindex="0" role="region" aria-labelledby="svelte-config-label"><code>{svelteConfigCode}</code></pre>
+    <p id="sveltekit-config-label">
+      SvelteKit 3 does not allow a <code>svelte.config.js</code> file. Set the preprocessor in
+      <code>vite.config.js</code> instead, next to any options you already pass to
+      <code>sveltekit()</code>. Then import the styles in your root <code>+layout.svelte</code>.
+    </p>
+    <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <pre
+      tabindex="0"
+      role="region"
+      aria-labelledby="sveltekit-config-label"><code>{svelteKitConfigCode}</code></pre>
     <p>Import the styles once in your base layout, then import the components you need:</p>
     <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

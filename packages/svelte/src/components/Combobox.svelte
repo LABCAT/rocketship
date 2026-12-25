@@ -74,9 +74,17 @@
   let inputElement: HTMLInputElement | undefined
   let panelElement: HTMLElement | undefined
 
-  /** Lower case with accents removed, so `cote` finds `Côte`. */
+  /**
+   * Lower case with accents removed, so `cote` finds `Côte`. Curly apostrophes, which phone
+   * keyboards type, count as straight ones.
+   */
   const fold = (words: string) =>
-    words.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('en').trim()
+    words
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[‘’ʼ]/g, "'")
+      .toLocaleLowerCase('en')
+      .trim()
 
   const matches = $derived.by(() => {
     const query = typed ? fold(text) : ''

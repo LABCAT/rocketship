@@ -4790,7 +4790,7 @@ const fruit = `[
 ]`
 
 /** Mounts a Combobox in a form and returns what a person can do with it. */
-const mountCombobox = async (t, { attributes = '', initial = "''" } = {}) => {
+const mountCombobox = async (t, { attributes = '', initial = "''", choices = fruit } = {}) => {
   const { window } = ensureClientDom()
   installPopoverStandIn(window)
   window.HTMLElement.prototype.togglePopover = function togglePopover(force) {
@@ -4812,7 +4812,7 @@ const mountCombobox = async (t, { attributes = '', initial = "''" } = {}) => {
 </script>
 <form>
   <label for="fruit">Fruit</label>
-  <Combobox id="fruit" name="fruit" options={${fruit}} bind:value {disabled} ${attributes} />
+  <Combobox id="fruit" name="fruit" options={${choices}} bind:value {disabled} ${attributes} />
   <button type="button">Elsewhere</button>
 </form>`,
   )
@@ -4932,6 +4932,32 @@ test('Combobox filters by label ignoring case and accents, and says how many mat
   assert.equal(status(), 'No matches')
   assert.equal(target.querySelector('.rs-combobox__empty').textContent, 'No matches')
   assert.equal(expanded(), false, 'there is no list to announce')
+})
+
+test('Combobox treats curly and straight apostrophes alike, typing and leaving', async (t) => {
+  const { type, leave, labels, input, instance } = await mountCombobox(t, {
+    choices: `[
+  { value: 'straight', label: "Côte d'Ivoire" },
+  { value: 'curly', label: 'People’s Republic' },
+]`,
+  })
+
+  for (const mark of ['’', '‘', 'ʼ']) {
+    await type(`cote d${mark}iv`)
+    assert.deepEqual(labels(), ["Côte d'Ivoire"], `${mark} finds a straight apostrophe`)
+  }
+  await type("people's")
+  assert.deepEqual(labels(), ['People’s Republic'], 'a straight one finds a curly one')
+
+  await type('cote d’ivoire')
+  await leave()
+  assert.equal(instance.read(), 'straight')
+  assert.equal(input().value, "Côte d'Ivoire")
+
+  await type("people's republic")
+  await leave()
+  assert.equal(instance.read(), 'curly')
+  assert.equal(input().value, 'People’s Republic')
 })
 
 test('Combobox takes the app’s own empty and results words', async (t) => {

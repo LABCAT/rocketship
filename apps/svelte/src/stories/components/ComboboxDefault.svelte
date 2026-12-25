@@ -85,7 +85,7 @@
       </p>
       <p>
         The up and down arrow keys move through the list, Enter picks an option and Escape closes the
-        list. Matching ignores capitals and accents. Only a listed option can be chosen: leave the
+        list. Matching ignores capitals, accents and the style of apostrophes. Only a listed option can be chosen: leave the
         field with anything else and the last choice comes back. Clearing the field clears the value.
       </p>
       <p>

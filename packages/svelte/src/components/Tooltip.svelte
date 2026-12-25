@@ -5,7 +5,8 @@
   /** Lets a dismissed tooltip open again once the pointer and focus have both left it. */
   const release = (event: FocusEvent | PointerEvent, stillIn: ':hover' | ':focus-within') => {
     const block = (event.target as Element).closest?.(`.${DISMISSED}`)
-    if (block && !block.contains(event.relatedTarget as Node | null) && !block.matches(stillIn)) {
+    const related = event.relatedTarget as Node | null
+    if (block && (!related || !block.contains(related)) && !block.matches(stillIn)) {
       block.classList.remove(DISMISSED)
     }
   }

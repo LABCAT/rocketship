@@ -89,12 +89,10 @@ const storyFixtures = [
   { label: 'FigureDefault', file: 'FigureDefault.svelte' },
   { label: 'FigureDefaultExample', file: 'FigureDefaultExample.svelte' },
   { label: 'FigurePortrait', file: 'FigurePortrait.svelte' },
+  { label: 'InputDefaultExample', file: 'InputDefaultExample.svelte' },
   { label: 'InputDefault', file: 'InputDefault.svelte' },
-  { label: 'InputSizes', file: 'InputSizes.svelte' },
-  { label: 'InputStates', file: 'InputStates.svelte' },
+  { label: 'TextareaDefaultExample', file: 'TextareaDefaultExample.svelte' },
   { label: 'TextareaDefault', file: 'TextareaDefault.svelte' },
-  { label: 'TextareaSizes', file: 'TextareaSizes.svelte' },
-  { label: 'TextareaStates', file: 'TextareaStates.svelte' },
   { label: 'SelectStates', file: 'SelectStates.svelte' },
   { label: 'CheckboxStates', file: 'CheckboxStates.svelte' },
   { label: 'CheckboxSet', file: 'CheckboxSet.svelte' },
@@ -204,6 +202,8 @@ test('the story examples render without axe violations', async () => {
     'TypographyDefaultExample',
     'FieldDefaultExample',
     'LabelDefaultExample',
+    'InputDefaultExample',
+    'TextareaDefaultExample',
   ]) {
     await compileToCache(name, readFileSync(join(storiesDir, `${name}.svelte`), 'utf8'))
   }

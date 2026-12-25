@@ -77,8 +77,8 @@ Each component spreads unknown attributes onto its rendered element and composes
 | `Tooltip`    | `children` snippet, `class`                                                                                                                         |
 | `Dialog`     | `role` (`alertdialog`), `children` snippet, `class`                                                                                                 |
 | `Menu`       | `trigger` snippet, `children` snippet, `button` (the button’s attributes), `class` and other attributes (menu panel)                                |
-| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`       |
-| `Textarea`   | `size` (`sm`, `md`, `lg`), `invalid`, `value` (`bind:value`), `class`                                                                               |
+| `Input`      | `type` (`text`, `email`, `password`, `number`, `search`, `url`, `tel`), `value` (`bind:value`), `aria-invalid`, `class`                             |
+| `Textarea`   | `value` (`bind:value`), `aria-invalid`, `class`                                                                                                     |
 | `Select`     | `value` (`bind:value`), `children` snippet, `class`                                                                                                 |
 | `Figure`     | `caption` snippet, `children` snippet, `class`                                                                                                      |
 | `Fieldset`   | `legend` snippet, `children` snippet, `class`                                                                                                       |
@@ -138,7 +138,7 @@ CSS hooks: `--rs-field-gap`, `--rs-field-inline-gap`, `--rs-field-hint-color`, `
 
 CSS hooks: `--rs-label-color`, `--rs-label-font-weight`, `--rs-label-required-color`, `--rs-label-optional-color`.
 
-`Input` and `Textarea` also work standalone. `invalid` raises `aria-invalid` and applies the error styling, and a size modifier (`sm`, `md`, `lg`) sets the type scale and control height.
+Both controls also work standalone. Each has one size and inherits the page's font. The error state comes only from `aria-invalid="true"`, which adds `rs-input--invalid` or `rs-textarea--invalid`; there is no `invalid` prop. `Textarea` takes its starting text from `value`, not from content between its tags. Spacing, borders and colours change through the `--rs-input-*` and `--rs-textarea-*` hooks.
 
 ### `Button`
 

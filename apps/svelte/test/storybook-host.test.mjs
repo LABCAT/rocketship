@@ -1290,8 +1290,30 @@ test('the Introduction page uses the Svelte package name, logo and a focusable c
   )
   assert.match(page, /<h1>\{@html logo\}<\/h1>/)
   assert.match(page, /@labcat2020\/rocketship-svelte/)
-  assert.match(page, /pnpm add @labcat2020\/rocketship-svelte @labcat2020\/rocketship/)
-  assert.match(page, /<pre\s+tabindex="0"\s+role="region"\s+aria-labelledby="install-heading">/)
+  assert.match(
+    page,
+    /const installCode = `pnpm add @labcat2020\/rocketship-svelte @labcat2020\/rocketship\npnpm add -D sass`/,
+    'Install adds sass, as the README does',
+  )
+  assert.match(
+    page,
+    /The components are written in SCSS, so your app needs <code>sass<\/code>\./,
+    'the page says why sass is needed',
+  )
+  assert.match(
+    page,
+    /<p id="svelte-config-label">[\s\S]*?Turn on the SCSS preprocessor in <code>svelte\.config\.js<\/code>[\s\S]*?<pre tabindex="0" role="region" aria-labelledby="svelte-config-label"><code>\{svelteConfigCode\}<\/code><\/pre>/,
+    'the svelte.config.js code block is a named focusable region',
+  )
+  assert.match(
+    page,
+    /const svelteConfigCode = `import \{ vitePreprocess \} from '@sveltejs\/vite-plugin-svelte'\n\nexport default \{ preprocess: vitePreprocess\(\) \}`/,
+    'the svelte.config.js snippet turns on vitePreprocess',
+  )
+  assert.match(
+    page,
+    /<pre\s+tabindex="0"\s+role="region"\s+aria-labelledby="install-heading"><code>\{installCode\}<\/code><\/pre>/,
+  )
   assert.match(
     page,
     /<pre tabindex="0" role="region" aria-labelledby="usage-heading"><code>\{usageCode\}<\/code><\/pre>/,

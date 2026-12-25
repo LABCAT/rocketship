@@ -6,6 +6,13 @@
   // Inline so the wordmark's currentColor follows light and dark mode; sized up for the page heading.
   const logo = logoSource.replace(/width="[^"]+" height="32"/, 'width="414" height="64"')
 
+  const installCode = `pnpm add @labcat2020/rocketship-svelte @labcat2020/rocketship
+pnpm add -D sass`
+
+  const svelteConfigCode = `import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
+
+export default { preprocess: vitePreprocess() }`
+
   const usageCode = `<script lang="ts">
   import '@labcat2020/rocketship/styles'
   import Button from '@labcat2020/rocketship-svelte/components/Button'
@@ -40,9 +47,17 @@
     <pre
       tabindex="0"
       role="region"
-      aria-labelledby="install-heading"><code>pnpm add @labcat2020/rocketship-svelte @labcat2020/rocketship</code></pre>
+      aria-labelledby="install-heading"><code>{installCode}</code></pre>
+    <p>The components are written in SCSS, so your app needs <code>sass</code>.</p>
 
     <h2 id="usage-heading">Usage</h2>
+    <p id="svelte-config-label">
+      Turn on the SCSS preprocessor in <code>svelte.config.js</code>, because the components carry
+      SCSS style blocks:
+    </p>
+    <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <pre tabindex="0" role="region" aria-labelledby="svelte-config-label"><code>{svelteConfigCode}</code></pre>
     <p>Import the styles once in your base layout, then import the components you need:</p>
     <!-- The code block scrolls sideways, so keyboard users need to reach it. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

@@ -9,6 +9,8 @@ A CSS-first component library for Astro. For Svelte, use [`@labcat2020/rocketshi
 
 See all the components in [Storybook](https://rocketship3000.pages.dev).
 
+Upgrading? Read the [changelog](./CHANGELOG.md).
+
 ## Install
 
 ```bash

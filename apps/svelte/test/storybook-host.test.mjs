@@ -607,14 +607,14 @@ test('the Field and Label stories mirror the Astro files, one story each', () =>
   const files = readdirSync(storiesDir).filter((name) => /^(Field|Label)(\.[a-z]+)?\.stories\.ts$/.test(name))
   assert.deepEqual(files.sort(), [
     'Field.stories.ts',
-    'Label.required.stories.ts',
+    'Label.markers.stories.ts',
     'Label.stories.ts',
   ])
 
   for (const [file, title, exportName, component] of [
     ['Field.stories.ts', 'Forms/Field', 'Default', 'FieldDefault'],
     ['Label.stories.ts', 'Forms/Label', 'Default', 'LabelDefault'],
-    ['Label.required.stories.ts', 'Forms/Label', 'RequiredAndOptional', 'LabelRequiredOptional'],
+    ['Label.markers.stories.ts', 'Forms/Label', 'RequiredAndOptional', 'LabelRequiredOptional'],
   ]) {
     const source = read(join(storiesDir, file))
     assert.match(source, new RegExp(`title:\\s*'${title}'`), `${file} keeps the ${title} title`)
@@ -628,7 +628,7 @@ test('the Field and Label stories mirror the Astro files, one story each', () =>
   }
 
   assert.match(
-    read(join(storiesDir, 'Label.required.stories.ts')),
+    read(join(storiesDir, 'Label.markers.stories.ts')),
     /name: 'Required and optional'/,
   )
 })
@@ -1040,7 +1040,7 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
     'Field.stories.ts': 'Forms/Field',
     'Fieldset.stories.ts': 'Forms/Fieldset',
     'Label.stories.ts': 'Forms/Label',
-    'Label.required.stories.ts': 'Forms/Label',
+    'Label.markers.stories.ts': 'Forms/Label',
     'Input.stories.ts': 'Forms/Input',
     'Textarea.stories.ts': 'Forms/Textarea',
     'Select.stories.ts': 'Forms/Select',

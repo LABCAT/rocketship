@@ -18,7 +18,7 @@ const { class: className, ...attrs } = Astro.props as Props
 
     /** Lets a dismissed tooltip open again once the pointer and focus have both left it. */
     const release = (block, related, stillIn) => {
-      if (block && (!related || !block.contains(related)) && !block.matches(stillIn)) {
+      if (block && !block.contains(related) && !block.matches(stillIn)) {
         block.classList.remove('rs-tooltip--dismissed')
       }
     }
@@ -43,6 +43,12 @@ const { class: className, ...attrs } = Astro.props as Props
 
     document.addEventListener('focusout', (event) => {
       release(event.target.closest?.('.rs-tooltip--dismissed'), event.relatedTarget, ':hover')
+    })
+
+    document.addEventListener('pointerover', (event) => {
+      document.querySelectorAll('.rs-tooltip--dismissed').forEach((block) => {
+        release(block, event.target, ':focus-within')
+      })
     })
   }
 </script>

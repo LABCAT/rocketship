@@ -2618,19 +2618,17 @@ test('Escape dismisses a hovered Tooltip until the pointer leaves it', async () 
   }
 })
 
-test('Escape-dismissed Tooltip reopens on the next hover when pointerout has no relatedTarget', async () => {
-  const { first, deploy, dismissed, teardown } = await mountTooltips()
+test('Escape-dismissed Tooltip releases when the pointer moves outside it', async () => {
+  const { first, deploy, outside, dismissed, teardown } = await mountTooltips()
   try {
     hover(deploy)
     hover(first)
     pressEscape()
     assert.ok(dismissed(first))
 
-    // The tooltip content disappears on Escape, so the browser may report leaving
-    // the block with no relatedTarget. The dismissed state must clear on that first
-    // pointerout so the very next hover reopens it.
-    first.dispatchEvent(new window.MouseEvent('pointerout', { bubbles: true, relatedTarget: null }))
-    assert.ok(!dismissed(first), 'released when pointerout reports no relatedTarget')
+    // Moving the pointer onto an element outside the dismissed tooltip must clear it.
+    outside.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true }))
+    assert.ok(!dismissed(first), 'released when the pointer moves outside the dismissed tooltip')
   } finally {
     teardown()
   }

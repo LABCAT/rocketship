@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/svelte'
-import AlertVariants from './components/AlertVariants.svelte'
+import AlertDefault from './components/AlertDefault.svelte'
 import '@labcat2020/rocketship/styles'
 
 const meta = {
   title: 'Components/Alert',
-  component: AlertVariants,
+  component: AlertDefault,
   parameters: {
     a11y: { disable: false },
   },
-} satisfies Meta<typeof AlertVariants>
+} satisfies Meta<typeof AlertDefault>
 
 export default meta
-type Story = StoryObj<typeof AlertVariants>
+type Story = StoryObj<typeof meta>
 
-export const Variants: Story = {}
+export const Default: Story = {}

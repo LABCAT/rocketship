@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/svelte'
-import CheckboxStates from './components/CheckboxStates.svelte'
+import CheckboxDefault from './components/CheckboxDefault.svelte'
 import '@labcat2020/rocketship/styles'
 
 const meta = {
   title: 'Forms/Checkbox',
-  component: CheckboxStates,
+  component: CheckboxDefault,
   parameters: {
     a11y: { disable: false },
   },
-} satisfies Meta<typeof CheckboxStates>
+} satisfies Meta<typeof CheckboxDefault>
 
 export default meta
-type Story = StoryObj<typeof CheckboxStates>
+type Story = StoryObj<typeof meta>
 
-export const States: Story = {}
+export const Default: Story = {}

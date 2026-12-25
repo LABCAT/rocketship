@@ -7,14 +7,17 @@ export default {
   decorators,
   parameters: {
     layout: 'fullscreen',
-    // Copies the order of apps/astro/.storybook/preview.ts (decision 147), listing only the groups
-    // this host has. Radio Group is Svelte-only and follows Radio. Names match display names.
-    // The Svelte/GettingStarted docs group is unlisted, so it sorts last.
+    // Copies the order of apps/astro/.storybook/preview.ts (decisions 147, 149), listing only the
+    // groups this host has. Radio Group is Svelte-only and follows Radio. Names match display names.
+    // Themes/ is unlisted in Astro too, so it sorts after the listed groups.
     options: {
       storySort: {
         method: 'configure',
         includeNames: true,
         order: [
+          'Introduction',
+          'Foundations',
+          ['Colors', 'Spacing', 'BordersAndRadius', 'Shadows'],
           'Base',
           [
             'Container',

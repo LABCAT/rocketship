@@ -14,6 +14,7 @@ const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 const repoRoot = dirname(dirname(packageRoot))
 const componentsDir = join(packageRoot, 'src', 'components')
 const storiesDir = join(repoRoot, 'apps', 'svelte', 'src', 'stories', 'components')
+const storyAssetsDir = join(repoRoot, 'apps', 'svelte', 'src', 'stories', 'assets')
 
 const require = createRequire(import.meta.url)
 const sveltePkgPath = require.resolve('svelte/package.json')
@@ -55,11 +56,17 @@ const cache = join(packageRoot, 'node_modules', '.cache', 'rocketship-svelte-a11
 const compileToCache = async (name, source) => {
   // Docs pages import their example's source with Vite's `?raw`, which Node cannot load, so
   // the text is inlined as the string Vite would hand over.
-  const inlined = source.replace(
-    /import (\w+) from '\.\/([A-Za-z0-9_]+\.svelte)\?raw'/g,
-    (_, binding, file) =>
-      `const ${binding} = ${JSON.stringify(readFileSync(join(storiesDir, file), 'utf8')).replace(/<\//g, '<\\/')}`,
-  )
+  const inlined = source
+    .replace(
+      /import (\w+) from '\.\/([A-Za-z0-9_]+\.svelte)\?raw'/g,
+      (_, binding, file) =>
+        `const ${binding} = ${JSON.stringify(readFileSync(join(storiesDir, file), 'utf8')).replace(/<\//g, '<\\/')}`,
+    )
+    .replace(
+      /import (\w+) from '\.\.\/assets\/([A-Za-z0-9_.-]+)\?raw'/g,
+      (_, binding, file) =>
+        `const ${binding} = ${JSON.stringify(readFileSync(join(storyAssetsDir, file), 'utf8')).replace(/<\//g, '<\\/')}`,
+    )
   const normalised = inlined.replace(
     /@labcat2020\/rocketship-svelte\/components\/([A-Za-z0-9_]+)/g,
     './$1.svelte',
@@ -131,6 +138,12 @@ const storyFixtures = [
   { label: 'MenuDefaultExample', file: 'MenuDefaultExample.svelte' },
   { label: 'TypographyDefault', file: 'TypographyDefault.svelte' },
   { label: 'TypographyProse', file: 'TypographyProse.svelte' },
+  { label: 'IntroductionDocument', file: 'IntroductionDocument.svelte' },
+  { label: 'ColorsDocument', file: 'ColorsDocument.svelte' },
+  { label: 'SpacingDocument', file: 'SpacingDocument.svelte' },
+  { label: 'BordersDocument', file: 'BordersDocument.svelte' },
+  { label: 'ShadowsDocument', file: 'ShadowsDocument.svelte' },
+  { label: 'ThemesDocument', file: 'ThemesDocument.svelte' },
 ]
 
 const runAxe = (target) =>

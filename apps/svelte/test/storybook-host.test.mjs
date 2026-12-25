@@ -85,10 +85,15 @@ test('root scripts run the Svelte host on port 6007', () => {
   assert.match(sveltePkg.scripts['build-storybook'], /storybook build/)
 })
 
-test('the story enables a11y and renders a component from the stories folder', () => {
-  const story = read(join(appRoot, 'src', 'stories', 'GettingStarted.stories.ts'))
-  assert.match(story, /from '\.\/components\//, 'the story must import a local component')
-  assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, 'the story must enable a11y checks')
+test('every story enables a11y and renders a component from the stories folder', () => {
+  const files = readdirSync(storiesDir).filter((name) => /\.stories\.ts$/.test(name))
+  assert.ok(files.length > 0, 'the host must have stories')
+
+  for (const file of files) {
+    const story = read(join(storiesDir, file))
+    assert.match(story, /from '\.\/components\//, `${file} must import a local component`)
+    assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y checks`)
+  }
 })
 
 test('no two story files claim the same title and story name', () => {
@@ -1119,11 +1124,233 @@ test('the form stories sit in the Forms/ group and nothing else does', () => {
   assert.deepEqual(forms, Object.keys(expected).sort(), 'Forms/ holds the form controls only')
 })
 
+test('the Introduction, Foundations and Themes stories mirror the Astro titles and export names', () => {
+  const expected = [
+    ['Introduction.stories.ts', 'Introduction', 'IntroductionDocument', 'Introduction'],
+    ['Colors.stories.ts', 'Foundations/Colors', 'ColorsDocument', 'Colors'],
+    ['Spacing.stories.ts', 'Foundations/Spacing', 'SpacingDocument', 'Spacing'],
+    ['Borders.stories.ts', 'Foundations/BordersAndRadius', 'BordersDocument', 'BordersAndRadius'],
+    ['Shadows.stories.ts', 'Foundations/Shadows', 'ShadowsDocument', 'Shadows'],
+    ['Themes.stories.ts', 'Themes/Using Themes', 'ThemesDocument', 'UsingThemes'],
+  ]
+
+  for (const [file, title, component, exportName] of expected) {
+    const story = read(join(storiesDir, file))
+    assert.ok(story.includes(`title: '${title}'`), `${file} keeps the Astro title`)
+    assert.match(story, /a11y:\s*\{\s*disable:\s*false\s*\}/, `${file} must enable a11y`)
+    assert.ok(
+      story.includes(`import ${component} from './components/${component}.svelte'`),
+      `${file} renders ${component}`,
+    )
+    assert.deepEqual(
+      [...story.matchAll(/export const (\w+): Story =/g)].map((match) => match[1]),
+      [exportName],
+      `${file} exports one story, named as the Astro file names it`,
+    )
+  }
+})
+
+test('the Foundations and Introduction pages are not rendered in a padded Stack like component docs', () => {
+  const pages = [
+    ['IntroductionDocument', /<Container size="content" padded>\s*<Typography as="article">/],
+    ['ColorsDocument', /<Container padded>\s*<Typography as="article">/],
+    ['SpacingDocument', /<Container padded>\s*<Typography as="article">/],
+    ['BordersDocument', /<Container padded>\s*<Typography as="article">/],
+    ['ShadowsDocument', /<Container padded>\s*<Typography as="article">/],
+    ['ThemesDocument', /<Container size="content" padded>\s*<Typography as="article">/],
+  ]
+  for (const [file, pattern] of pages) {
+    const page = storyComponent(file)
+    assert.match(page, pattern, `${file} keeps the Astro page layout`)
+    assert.doesNotMatch(page, /<Stack\b/, `${file} is not a component docs page, so no Stack`)
+  }
+})
+
+test('the Colors page shows every token as a Card in a Grid, with no story-only styles', () => {
+  const page = storyComponent('ColorsDocument')
+
+  assert.match(page, /<Grid as="ul" columns=\{3\}>/)
+  assert.equal((page.match(/<Grid as="ul"/g) ?? []).length, 7, 'seven token groups')
+  assert.ok((page.match(/<Card as="li"/g) ?? []).length >= 30, 'every colour token has a card')
+  assert.match(page, /style="--rs-card-media-bg: var\(--rs-color-bg\);"/)
+  assert.match(page, /\{#snippet media\(\)\}<div class="rs-card__media"><\/div>\{\/snippet\}/)
+  assert.match(
+    page,
+    /\{#snippet meta\(\)\}<Typography><code>--rs-color-bg<\/code><\/Typography>\{\/snippet\}/,
+  )
+  for (const heading of [
+    'Colors',
+    'Backgrounds and borders',
+    'Text',
+    'Interactive',
+    'Status',
+    'Success',
+    'Warning',
+    'Danger',
+  ]) {
+    assert.ok(page.includes(`>${heading}<`), `the page has the ${heading} heading`)
+  }
+  for (const label of ['colors-light-dark-label', 'colors-consume-label']) {
+    assert.match(
+      page,
+      new RegExp(
+        `<p id="${label}">[\\s\\S]*?<pre tabindex="0" role="region" aria-labelledby="${label}"><code>`,
+      ),
+      `the ${label} code block is a named focusable region`,
+    )
+  }
+  assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)/, 'no story-only styles or classes')
+})
+
+test('the Spacing page shows the scale from the design tokens, two columns wide', () => {
+  const page = storyComponent('SpacingDocument')
+
+  for (const label of ['spacing-override-label', 'spacing-consume-label', 'spacing-hook-label']) {
+    assert.match(
+      page,
+      new RegExp(
+        `<p id="${label}">[\\s\\S]*?<pre tabindex="0" role="region" aria-labelledby="${label}"><code>`,
+      ),
+      `the ${label} code block is a named focusable region`,
+    )
+  }
+  assert.match(page, /<Grid as="ul" columns=\{2\}>/)
+  assert.equal((page.match(/<Card as="li">/g) ?? []).length, 1, 'one Card per space in the loop')
+  assert.match(page, /\{#each spaces as space \(space\.name\)\}/)
+  assert.match(
+    page,
+    /\{#snippet meta\(\)\}<Typography><code>--rs-space-\{space\.name\}<\/code><\/Typography>\{\/snippet\}/,
+  )
+  assert.match(page, /aria-hidden="true"/)
+  assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)"/, 'no story-only styles or classes')
+})
+
+test('the Borders page lists the three widths and the three radii', () => {
+  const page = storyComponent('BordersDocument')
+
+  for (const label of ['Hairline', 'Emphasis', 'Heavy']) {
+    assert.ok(page.includes(label), `the page shows ${label}`)
+  }
+  assert.match(page, /<h3 class="rs-card__title">Radius \{radius\.name\}<\/h3>/)
+  for (const label of ['borders-override-label', 'borders-consume-label', 'borders-hook-label']) {
+    assert.match(
+      page,
+      new RegExp(
+        `<p id="${label}">[\\s\\S]*?<pre tabindex="0" role="region" aria-labelledby="${label}"><code>`,
+      ),
+      `the ${label} code block is a named focusable region`,
+    )
+  }
+  assert.match(page, /<Grid as="ul" columns=\{3\}>/)
+  assert.match(page, /\{#each widths as width \(width\.title\)\}/)
+  assert.match(page, /\{#each radii as radius \(radius\.name\)\}/)
+  assert.match(page, /aria-hidden="true"/)
+  assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)"/, 'no story-only styles or classes')
+})
+
+test('the Shadows page lists the three shadows and sets the card shadow hook', () => {
+  const page = storyComponent('ShadowsDocument')
+
+  for (const shadow of [
+    'Small',
+    'Medium',
+    'Large',
+    '--rs-shadow-sm',
+    '--rs-shadow-md',
+    '--rs-shadow-lg',
+  ]) {
+    assert.ok(page.includes(shadow), `the page shows ${shadow}`)
+  }
+  for (const label of ['shadows-override-label', 'shadows-consume-label', 'shadows-hook-label']) {
+    assert.match(
+      page,
+      new RegExp(
+        `<p id="${label}">[\\s\\S]*?<pre tabindex="0" role="region" aria-labelledby="${label}"><code>`,
+      ),
+      `the ${label} code block is a named focusable region`,
+    )
+  }
+  assert.match(
+    page,
+    /<Card as="li" style=\{`--rs-card-shadow: var\(--rs-shadow-\$\{shadow\.name\}\);`\}>/,
+  )
+  assert.match(page, /\{#each shadows as shadow \(shadow\.name\)\}/)
+  assert.doesNotMatch(page, /<style[\s>]|class="(?!rs-)"/, 'no story-only styles or classes')
+})
+
+test('the Introduction page uses the Svelte package name, logo and a focusable code block', () => {
+  const page = storyComponent('IntroductionDocument')
+  const logo = read(join(storiesDir, 'assets', 'logo.svg'))
+
+  assert.ok(logo.includes('aria-label="Rocketship"'), 'the shared logo asset is served to the page')
+  assert.match(page, /import logoSource from '\.\.\/assets\/logo\.svg\?raw'/)
+  assert.ok(
+    page.includes(`logoSource.replace(/width="[^"]+" height="32"/, 'width="414" height="64"')`),
+    'the logo is inlined at page-heading size',
+  )
+  assert.match(page, /<h1>\{@html logo\}<\/h1>/)
+  assert.match(page, /@labcat2020\/rocketship-svelte/)
+  assert.match(
+    page,
+    /const installCode = `pnpm add @labcat2020\/rocketship-svelte @labcat2020\/rocketship\npnpm add -D sass`/,
+    'Install adds sass, as the README does',
+  )
+  assert.match(
+    page,
+    /The components are written in SCSS, so your app needs <code>sass<\/code>\./,
+    'the page says why sass is needed',
+  )
+  assert.match(
+    page,
+    /<p id="svelte-config-label">[\s\S]*?Turn on the SCSS preprocessor in <code>svelte\.config\.js<\/code>[\s\S]*?<pre tabindex="0" role="region" aria-labelledby="svelte-config-label"><code>\{svelteConfigCode\}<\/code><\/pre>/,
+    'the svelte.config.js code block is a named focusable region',
+  )
+  assert.match(
+    page,
+    /const svelteConfigCode = `import \{ vitePreprocess \} from '@sveltejs\/vite-plugin-svelte'\n\nexport default \{ preprocess: vitePreprocess\(\) \}`/,
+    'the svelte.config.js snippet turns on vitePreprocess',
+  )
+  assert.match(
+    page,
+    /<pre\s+tabindex="0"\s+role="region"\s+aria-labelledby="install-heading"><code>\{installCode\}<\/code><\/pre>/,
+  )
+  assert.match(
+    page,
+    /<pre tabindex="0" role="region" aria-labelledby="usage-heading"><code>\{usageCode\}<\/code><\/pre>/,
+  )
+})
+
+test('the Themes page lists the import, the token, mode and hook snippets with named regions', () => {
+  const page = storyComponent('ThemesDocument')
+
+  for (const id of [
+    'import-heading',
+    'no-theme-heading',
+    'tokens-heading',
+    'modes-heading',
+    'hooks-heading',
+  ]) {
+    assert.match(
+      page,
+      new RegExp(`<pre\\s+tabindex="0"\\s+role="region"\\s+aria-labelledby="${id}"`),
+      `the ${id} code block is a named region`,
+    )
+  }
+  assert.match(page, /import '@labcat2020\/rocketship\/styles'/)
+  assert.match(page, /color-scheme: light dark;/)
+  assert.match(page, /--rs-color-accent: #2ec4b6;/)
+  assert.match(page, /color-scheme: dark;/)
+  assert.match(page, /--rs-button-border-radius: var\(--rs-radius-sm\);/)
+})
+
 /** The top-level group names of a sort order, without their nested lists. */
 const groupNames = (order) => order.filter((entry) => typeof entry === 'string')
 
 /** The component names listed under a group, without their nested story lists. */
-const componentNames = (order, group) => groupNames(order[order.indexOf(group) + 1] ?? [])
+const componentNames = (order, group) => {
+  const next = order[order.indexOf(group) + 1]
+  return Array.isArray(next) ? groupNames(next) : []
+}
 
 /** The entries of `list` that `other` also has, in the order `list` gives them. */
 const shared = (list, other) => list.filter((entry) => other.includes(entry))
@@ -1135,11 +1362,17 @@ test('the Svelte host sorts its groups and shared components as the Astro host d
   const svelte = readSortOrder(sveltePreview)
   const astro = readSortOrder(astroPreview)
 
-  assert.deepEqual(groupNames(svelte), ['Base', 'Forms', 'Components'])
+  assert.deepEqual(groupNames(svelte), [
+    'Introduction',
+    'Foundations',
+    'Base',
+    'Forms',
+    'Components',
+  ])
   assert.deepEqual(
     shared(groupNames(svelte), groupNames(astro)),
     shared(groupNames(astro), groupNames(svelte)),
-    'the groups sort in the Astro order (decision 147)',
+    'the groups sort in the Astro order (decisions 147, 149)',
   )
 
   for (const group of groupNames(svelte)) {
@@ -1240,11 +1473,7 @@ test('the File Input example shows a hint, an error and a disabled field', () =>
     /aria-describedby="file-certificate-error"/,
     'the control points at its own error text',
   )
-  assert.match(
-    states,
-    /Add a \.pem certificate/,
-    'the error shows a rule accept cannot express',
-  )
+  assert.match(states, /Add a \.pem certificate/, 'the error shows a rule accept cannot express')
   assert.match(states, /\bdisabled\b/, 'the story shows a disabled field')
   assert.doesNotMatch(
     states,

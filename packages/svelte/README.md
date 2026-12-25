@@ -262,7 +262,7 @@ CSS shows the tooltip on hover and focus. The one thing CSS cannot do is hide it
 </Menu>
 ```
 
-Opening moves focus to the first item. The up and down arrows move between items and wrap, Home and End jump to the ends, and Tab closes the menu. Escape, a click outside or choosing an item closes it and returns focus to the button, unless you clicked something else that takes focus. The menu is named by its button, so an icon button needs an `aria-label`. Opening with a click works before hydration; the keyboard behaviour needs the script.
+Opening moves focus to the first item. The up and down arrows move between items and wrap, Home and End jump to the ends, and Tab closes the menu. Escape, a click outside or choosing an item closes it and returns focus to the button, unless you clicked something else that takes focus. Items with `aria-disabled="true"` are skipped by the arrow keys, Home and End and opening, and a click, Enter or Space on them is prevented and leaves the menu open. The menu is named by its button, so an icon button needs an `aria-label`. Opening with a click works before hydration; the keyboard behaviour needs the script.
 
 ### `Select`
 

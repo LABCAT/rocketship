@@ -70,7 +70,7 @@
   /** The items that can take focus, in document order. */
   const items = () =>
     [...(menuElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].filter(
-      (item) => !item.matches(':disabled'),
+      (item) => !item.matches(':disabled') && item.getAttribute('aria-disabled') !== 'true',
     )
 
   /** Focuses the item at `index`, wrapping at both ends. An empty menu takes the focus itself. */
@@ -98,7 +98,14 @@
   /** ArrowDown and ArrowUp open the menu on its first or last item. */
   const handleButtonKeydown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
     buttonAttrs.onkeydown?.(event as Parameters<NonNullable<typeof buttonAttrs.onkeydown>>[0])
-    if (event.defaultPrevented || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
+    )
+      return
     event.preventDefault()
     // Clicking the button, not calling showPopover, makes it the anchor the panel sits under.
     // The popover opens synchronously, so its items can take focus straight away.
@@ -145,7 +152,12 @@
   const handleClick: HTMLAttributes<HTMLDivElement>['onclick'] = (event) => {
     onclick?.(event)
     const item = (event.target as Element).closest('[role="menuitem"]')
-    if (item && item.getAttribute('aria-disabled') !== 'true') close()
+    if (!item) return
+    if (item.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault()
+      return
+    }
+    close()
   }
 
   /** Follows the popover: the button's state, then where focus goes. */

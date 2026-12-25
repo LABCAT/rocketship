@@ -2646,6 +2646,75 @@ test('Menu button: ArrowDown opens on the first item and ArrowUp on the last', a
   }
 })
 
+test('Menu button ignores arrow keys held with Alt, Ctrl or Meta', async (t) => {
+  const { button, press } = await accountMenu(t)
+
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      button().focus()
+      const event = await press(key, { [modifier]: true })
+      assert.equal(event.defaultPrevented, false, `${modifier} ${key} is not consumed`)
+      assert.equal(button().getAttribute('aria-expanded'), 'false', `${modifier} ${key} stays closed`)
+    }
+  }
+})
+
+test('Menu skips aria-disabled items and never follows or activates them', async (t) => {
+  const { window, target, instance, button, open, press, focused, settle } = await mountMenu(
+    t,
+    `<Menu>{#snippet trigger()}Account{/snippet}
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#archive"
+    aria-disabled="true">Archive</a>
+  <a class="rs-menu__item" role="menuitem" tabindex="-1" href="#home"
+    onclick={() => chosen.push('home')}>Home</a>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
+    aria-disabled="true">Delete</button>
+  <button class="rs-menu__item" role="menuitem" tabindex="-1" type="button"
+    onclick={() => chosen.push('logout')}>Log out</button>
+</Menu>`,
+    menuScript,
+  )
+
+  await open()
+  assert.equal(focused(), 'Home', 'opening skips the leading aria-disabled link')
+  for (const [key, expected] of [
+    ['ArrowDown', 'Log out'],
+    ['ArrowDown', 'Home'],
+    ['ArrowUp', 'Log out'],
+    ['End', 'Log out'],
+    ['Home', 'Home'],
+  ]) {
+    await press(key)
+    assert.equal(focused(), expected, `${key} skips aria-disabled items`)
+  }
+
+  const disabledLink = target.querySelector('a[aria-disabled="true"]')
+  const disabledButton = target.querySelector('button[role="menuitem"][aria-disabled="true"]')
+  for (const item of [disabledLink, disabledButton]) {
+    item.focus()
+    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
+    item.dispatchEvent(click)
+    await settle()
+    assert.ok(click.defaultPrevented, `${item.textContent} click is prevented`)
+    assert.equal(button().getAttribute('aria-expanded'), 'true', `${item.textContent} keeps it open`)
+  }
+
+  let followed = 0
+  disabledLink.addEventListener('click', () => (followed += 1))
+  disabledLink.focus()
+  const space = await press(' ')
+  assert.equal(button().getAttribute('aria-expanded'), 'true', 'Space keeps the menu open')
+  assert.equal(followed, 0, 'Space does not follow the aria-disabled link')
+  assert.equal(space.defaultPrevented, false)
+  assert.equal(window.document.activeElement, disabledLink)
+  assert.deepEqual(instance.chosen, [])
+
+  target.querySelector('a[href="#home"]').focus()
+  await press(' ')
+  assert.equal(button().getAttribute('aria-expanded'), 'false', 'Space still follows a normal link')
+  assert.deepEqual(instance.chosen, ['home'])
+})
+
 test('Menu Escape and Tab close it from the button, and only Escape is consumed', async (t) => {
   const { window, button, open, press } = await accountMenu(t)
 

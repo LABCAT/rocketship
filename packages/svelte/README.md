@@ -9,6 +9,8 @@ A CSS-first component library for Svelte 5. For Astro, use [`@labcat2020/rockets
 
 See all the components in [Storybook](https://rocketship3030.pages.dev).
 
+Upgrading? Read the [changelog](./CHANGELOG.md).
+
 ## Install
 
 ```bash
@@ -26,6 +28,28 @@ Turn on the SCSS preprocessor in `svelte.config.js`, because the components carr
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 
 export default { preprocess: vitePreprocess() }
+```
+
+SvelteKit 3 does not allow a `svelte.config.js` file. Set the preprocessor in `vite.config.js` instead, next to any options you already pass to `sveltekit()`:
+
+```js
+import { sveltekit } from '@sveltejs/kit/vite'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
+
+export default { plugins: [sveltekit({ preprocess: vitePreprocess() })] }
+```
+
+In SvelteKit, import the styles in your root layout in place of `src/main.ts`:
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import '@labcat2020/rocketship/styles'
+
+  let { children } = $props()
+</script>
+
+{@render children()}
 ```
 
 Import the styles once in your app entry, then import the components you need:
@@ -52,9 +76,14 @@ mount(App, { target: document.getElementById('app')! })
 
 Light and dark mode follow the user's OS setting. To change the theme, set `--rs-*` variables in your own CSS:
 
+The four accent variables go together, so change all of them:
+
 ```css
 :root {
-  --rs-color-accent: #e4572e; /* change any --rs-* variable */
+  --rs-color-accent: #2ec4b6;
+  --rs-color-accent-contrast: light-dark(#131a2f, #060b18); /* text on the accent */
+  --rs-color-accent-hover: #5fd4c9;
+  --rs-color-accent-text: light-dark(#0f7a70, #2ec4b6); /* accent used as text */
   color-scheme: dark; /* always use dark mode */
 }
 ```

@@ -421,15 +421,19 @@ test('the Checkbox and Radio stories mirror the Astro Default and Set stories', 
   )
   assert.match(
     read(join(storiesDir, 'RadioGroup.stories.ts')),
-    /export const States: Story =/,
-    'RadioGroup exports States too, so the fieldset form is browsable',
+    /export const Default: Story =/,
+    'RadioGroup exports Default, its docs page',
   )
 })
 
-test('the RadioGroup story groups fieldsets with one checked, one disabled and one in error', () => {
-  const states = read(join(storiesDir, 'components', 'RadioGroupStates.svelte'))
+test('the RadioGroup example groups fieldsets with one checked, one disabled and one in error', () => {
+  const states = read(join(storiesDir, 'components', 'RadioGroupDefaultExample.svelte'))
 
-  assert.match(states, /<Container size="content" padded>/)
+  assert.match(
+    states,
+    /<Stack gap="xlarge">/,
+    'consecutive groups go in an xlarge Stack, so groups sit further apart than their parts',
+  )
   assert.ok(
     (states.match(/<RadioGroup\b/g) ?? []).length === 3,
     'the story shows three groups: enabled, disabled and in error',
@@ -468,7 +472,7 @@ test('the RadioGroup story groups fieldsets with one checked, one disabled and o
   }
   assert.ok(
     !/<style[\s>]/.test(states) && !/class="(?!rs-)/.test(states),
-    'RadioGroupStates must not carry story-only styles or non-Rocketship classes',
+    'RadioGroupDefaultExample must not carry story-only styles or non-Rocketship classes',
   )
 })
 
@@ -699,7 +703,7 @@ test('the Input and Textarea examples show the states together, each control lab
   }
 })
 
-test('the Alert, Stack, Fieldset, Select, Checkbox, Radio, File Input and Range Input pages are Default docs pages over their examples', () => {
+test('the Alert, Stack, Fieldset, Select, Checkbox, Radio, Radio Group, File Input and Range Input pages are Default docs pages over their examples', () => {
   for (const [component, captions] of [
     ['Alert', ['props-caption', 'classes-caption', 'hooks-caption']],
     ['Stack', ['props-caption']],
@@ -707,6 +711,7 @@ test('the Alert, Stack, Fieldset, Select, Checkbox, Radio, File Input and Range 
     ['Select', ['props-caption', 'hooks-caption']],
     ['Checkbox', ['props-caption', 'hooks-caption']],
     ['Radio', ['props-caption', 'hooks-caption']],
+    ['RadioGroup', ['props-caption', 'snippets-caption', 'classes-caption', 'hooks-caption']],
     ['FileInput', ['props-caption', 'hooks-caption']],
     ['RangeInput', ['props-caption', 'hooks-caption']],
   ]) {

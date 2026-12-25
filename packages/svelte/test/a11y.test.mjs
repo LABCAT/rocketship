@@ -109,7 +109,8 @@ const storyFixtures = [
   { label: 'CheckboxSet', file: 'CheckboxSet.svelte' },
   { label: 'RadioDefaultExample', file: 'RadioDefaultExample.svelte' },
   { label: 'RadioDefault', file: 'RadioDefault.svelte' },
-  { label: 'RadioGroupStates', file: 'RadioGroupStates.svelte' },
+  { label: 'RadioGroupDefaultExample', file: 'RadioGroupDefaultExample.svelte' },
+  { label: 'RadioGroupDefault', file: 'RadioGroupDefault.svelte' },
   { label: 'FileInputDefaultExample', file: 'FileInputDefaultExample.svelte' },
   { label: 'FileInputDefault', file: 'FileInputDefault.svelte' },
   { label: 'RangeInputDefaultExample', file: 'RangeInputDefaultExample.svelte' },
@@ -234,6 +235,7 @@ test('the story examples render without axe violations', async () => {
     'CheckboxDefaultExample',
     'ComboboxDefaultExample',
     'RadioDefaultExample',
+    'RadioGroupDefaultExample',
     'FileInputDefaultExample',
     'RangeInputDefaultExample',
   ]) {

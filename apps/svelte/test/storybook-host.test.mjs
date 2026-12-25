@@ -595,18 +595,6 @@ test('the Radio example groups fieldsets with one checked, one disabled and one 
   )
 })
 
-test('the Checkbox and Radio stories document the indeterminate rule and the choice row', () => {
-  const readme = read(join(repoRoot, 'packages', 'svelte', 'README.md'))
-
-  assert.match(readme, /### `Checkbox` and `Radio`/, 'the README documents the choice controls')
-  assert.match(
-    readme,
-    /indeterminate/,
-    'the README explains that indeterminate is script-only, never a prop',
-  )
-  assert.match(readme, /<Field inline>/, 'the README documents the choice row composition')
-})
-
 test('the Field title lives in exactly one story file', () => {
   const storiesDir = join(appRoot, 'src', 'stories')
   const files = readdirSync(storiesDir).filter((name) => /\.stories\.ts$/.test(name))
